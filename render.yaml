@@ -14,7 +14,17 @@ services:
         value: https://losttoapigeon.onrender.com
       - key: API_URL
         value: https://lost-to-a-pigeon.onrender.com
-    routes: [] # each page is a folder with an index.html, and anything else is a 404
+    routes:
+      # An address without a page shows the wall.
+      - type: rewrite
+        source: /:game/:card/:signature
+        destination: /404.html
+      - type: rewrite
+        source: /:game/:page
+        destination: /404.html
+      - type: rewrite
+        source: /:game
+        destination: /404.html
     headers:
       # The rest of the policy is in the pages themselves.
       - path: /*
