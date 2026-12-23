@@ -6,7 +6,7 @@ import { Stage } from './stage.js';
 
 const SAID_FOR = 2400; // ms a tab shows what it did before it says again what it does
 const WALL = -1;       // the place in the browser's history that is not at one flyer
-const WAITED = 1200;   // ms for the page to load; anyone who waited longer sees the wall at once
+const WAITED = 1000;   // ms for the page to load; anyone who waited longer sees the wall at once
 const TITLE = 'Lost to a Pigeon';
 const CLEARANCE = 18;  // CSS pixels between the words on a chest and the tabs
 
