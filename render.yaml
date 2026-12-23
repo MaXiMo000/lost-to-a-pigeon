@@ -14,6 +14,7 @@ services:
         value: https://losttoapigeon.onrender.com
       - key: API_URL
         value: https://lost-to-a-pigeon.onrender.com
+    routes: [] # each page is a folder with an index.html, and anything else is a 404
     headers:
       # The rest of the policy is in the pages themselves.
       - path: /*
