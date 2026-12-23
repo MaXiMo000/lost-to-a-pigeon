@@ -28,14 +28,15 @@ const fill = (template, values) => template
 
 /**
  * Every page, by its path: the wall, and for each game its flyer, the page that explains it and one for each
- * result that can be shared. They are all the same page with other words in it. The title, the description
+ * result that can be shared. Paths end in a slash, so a host that only serves files finds a page in the
+ * folder of that name. They are all the same page with other words in it. The title, the description
  * and the picture are what search engines and chat apps show, the text is for whoever cannot draw the page,
  * and `view`, `game` and `card` tell the scripts where to start.
  *
  * Chat apps and search engines only take full addresses, so those start with `origin`, where the site is.
  */
 export function createPages(site, games, { origin = '', api = '' } = {}) {
-  const listed = [['/', WALL], ...games.flatMap(({ id, page, why }) => [[`/${id}`, page], [`/${id}/why`, why]])];
+  const listed = [['/', WALL], ...games.flatMap(({ id, page, why }) => [[`/${id}/`, page], [`/${id}/why/`, why]])];
   const linksFrom = (path) => listed.filter(([href]) => href !== path).map(([href, { title: label }]) => `<li>${link({ href, label })}</li>`).join('\n');
   const policy = contentPolicy(site, api), pages = new Map();
 
@@ -51,9 +52,9 @@ export function createPages(site, games, { origin = '', api = '' } = {}) {
 
   add('/', WALL, { view: 'wall' });
   for (const { id: game, page, why, cards } of games) {
-    add(`/${game}`, page, { view: 'flyer', game });
-    add(`/${game}/why`, why, { view: 'why', game });
-    cards.forEach((words, card) => add(`/${game}/${card}`, { ...words, text: page.text }, { view: 'shared', game, card }, `/${game}`));
+    add(`/${game}/`, page, { view: 'flyer', game });
+    add(`/${game}/why/`, why, { view: 'why', game });
+    cards.forEach((words, card) => add(`/${game}/${card}/`, { ...words, text: page.text }, { view: 'shared', game, card }, `/${game}/`));
   }
 
   site.addFile('/robots.txt', `User-agent: *\nDisallow: /api/\n${origin && `\nSitemap: ${origin}/sitemap.xml\n`}`);

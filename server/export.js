@@ -24,6 +24,6 @@ function write(path, { body }) {
 
 rmSync(OUT, { recursive: true, force: true });
 for (const [path, file] of site.files) write(path, file);
-for (const [path, page] of pages) write(`${path}/index.html`, page);
+for (const [path, page] of pages) write(`${path}index.html`, page);
 write('/404.html', pages.get('/'));
 console.log(`${pages.size} pages and ${site.files.size} files are in dist/`);

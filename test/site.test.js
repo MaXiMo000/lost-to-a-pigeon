@@ -34,17 +34,16 @@ test('a whole match can be played, and its result shared', async () => {
   assert.equal(started.status, 201);
   let reply;
   for (let turn = 0; turn < 18; turn++) reply = await (await post(`/matches/${id}/moves`, { turn, cup: 0 })).json();
-  const [mine, swaps] = reply.score, isReal = async (result) => (await post(`/results/${result}`, null, { method: 'GET' })).json();
+  const [mine, swaps] = reply.score, signed = new URL(reply.link, origin).search, isReal = async (result) => (await post(`/results/${result}`, null, { method: 'GET' })).json();
   assert.equal(swaps, 0);
-  assert.ok(reply.link.startsWith(`pigeon/${mine}?signed=`));
+  assert.ok(reply.link.startsWith(`pigeon/${mine}/?signed=`));
 
   const shared = await fetch(`${site.url}/${reply.link}`), html = await shared.text();
   assert.equal(shared.status, 200);
   assert.ok(html.includes(`data-view="shared" data-game="pigeon" data-card="${mine}"`));
   assert.match(html, mine > 4 ? /<title>I beat a pigeon, / : /<title>I lost to a pigeon, /);
-  assert.deepEqual(await isReal(reply.link), { real: true });
-  assert.deepEqual(await isReal(`${reply.link}&from=elsewhere`), { real: true });
-  assert.deepEqual(await isReal(reply.link.replace(`/${mine}?`, `/${9 - mine}?`)), { real: false });
+  assert.deepEqual(await isReal(`pigeon/${mine}${signed}`), { real: true });
+  assert.deepEqual(await isReal(`pigeon/${9 - mine}${signed}`), { real: false });
   assert.deepEqual(await isReal(`pigeon/${mine}`), { real: false });
 });
 
@@ -83,7 +82,7 @@ test('one network cannot start matches without end', async () => {
 });
 
 test('every answer has the security headers, and the policy allows no inline script but the import map', async () => {
-  for (const path of ['/', '/pigeon', '/nothing', '/health', '/src/main.js', '/api/matches']) {
+  for (const path of ['/', '/pigeon/', '/nothing', '/health', '/src/main.js', '/api/matches']) {
     const { headers } = await fetch(site.url + path), policy = headers.get('content-security-policy');
     assert.equal(headers.get('x-content-type-options'), 'nosniff', path);
     assert.equal(headers.get('x-frame-options'), 'DENY', path);
@@ -96,16 +95,17 @@ test('every answer has the security headers, and the policy allows no inline scr
 });
 
 test('only the site itself can be read', async () => {
-  for (const path of ['/../package.json', '/..%2fpackage.json', '/src/../../server/main.js', '//etc/passwd', '/%2e%2e/.env', '/.env', '/index.html', '/src', '/__proto__', '/pigeon/10', '/pigeon/7/a', '/%']) {
+  for (const path of ['/../package.json', '/..%2fpackage.json', '/src/../../server/main.js', '//etc/passwd', '/%2e%2e/.env', '/.env', '/index.html', '/src', '/__proto__', '/pigeon/10/', '/pigeon/7/a', '/%']) {
     const { status, text } = await ask(path);
     assert.equal(status, 404, path);
     assert.ok(text.includes('data-view="wall"'), path);
   }
   assert.equal((await ask('//')).status, 400);
+  assert.deepEqual([(await ask('/pigeon')).status, (await fetch(`${site.url}/pigeon/7?signed=x`)).url], [301, `${site.url}/pigeon/7/?signed=x`]);
 });
 
 test('every page has its own title, words and picture, and says where it is', async () => {
-  const cards = GAMES.flatMap(({ id, cards }) => cards.map((_, card) => `/${id}/${card}`)), own = ['/', ...GAMES.flatMap(({ id }) => [`/${id}`, `/${id}/why`])];
+  const cards = GAMES.flatMap(({ id, cards }) => cards.map((_, card) => `/${id}/${card}/`)), own = ['/', ...GAMES.flatMap(({ id }) => [`/${id}/`, `/${id}/why/`])];
   const titles = new Set(), abouts = new Set();
   for (const path of [...own, ...cards]) {
     const html = await page(path), title = html.match(/<title>([^<]*)</)[1], about = meta(html, 'description'), picture = meta(html, 'og:image');
@@ -116,7 +116,7 @@ test('every page has its own title, words and picture, and says where it is', as
     assert.equal((await fetch(picture.replace(origin, site.url))).headers.get('content-type'), 'image/jpeg', picture);
     // A friend's result is shown as itself, but search engines keep the page it leads to.
     const isCard = cards.includes(path);
-    assert.ok(html.includes(`<link rel="canonical" href="${origin}${isCard ? `/${path.split('/')[1]}` : path}">`), path);
+    assert.ok(html.includes(`<link rel="canonical" href="${origin}${isCard ? `/${path.split('/')[1]}/` : path}">`), path);
     assert.equal(meta(html, 'og:url'), isCard ? undefined : origin + path);
     titles.add(title);
     if (!isCard) abouts.add(about);
@@ -146,9 +146,11 @@ test('a server that only plays matches answers the pages and nobody else', async
   assert.equal(asked.status, 204);
   assert.equal(asked.headers.get('access-control-allow-origin'), origin);
   assert.equal(asked.headers.get('access-control-allow-headers'), 'content-type');
-  const visited = await fetch(`${referee.url}/pigeon?from=afar`, { redirect: 'manual' });
-  assert.equal(visited.status, 301);
-  assert.equal(visited.headers.get('location'), `${origin}/pigeon`);
+  for (const [from, to] of [['/', '/'], ['/pigeon', '/pigeon/'], ['/pigeon/7/?signed=x', '/pigeon/7/?signed=x'], ['//elsewhere.example', '/']]) {
+    const visited = await fetch(referee.url + from, { redirect: 'manual' });
+    assert.equal(visited.status, 301);
+    assert.equal(visited.headers.get('location'), origin + to);
+  }
   assert.equal((await fetch(`${referee.url}/health`)).status, 200);
   assert.equal((await fetch(`${site.url}/api/matches`, { method: 'OPTIONS' })).headers.get('access-control-allow-origin'), null);
 });

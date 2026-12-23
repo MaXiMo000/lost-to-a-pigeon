@@ -9,7 +9,7 @@ export function createResults(secret) {
 
   return {
     /** The address of a result, with its signature. */
-    write: (result) => `${result}?signed=${sign(result)}`,
+    write: (result) => `${result}/?signed=${sign(result)}`,
 
     /** True when `signature` was made here, for this result. */
     isReal(result, signature) {

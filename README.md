@@ -64,7 +64,7 @@ Matches are kept in memory, so run a single instance. A restart ends the matches
 
 ### Pages and server apart
 
-`npm run export` writes the pages to `dist/` for any host that serves files. Set `SITE_URL` to where they will be, and `API_URL` to the server. Start the server with `API_ONLY=true` and the same `SITE_URL`. The host has to answer `/pigeon` with `pigeon/index.html`, as most do, and send the security headers that `render.yaml` lists.
+`npm run export` writes the pages to `dist/` for any host that serves files. Set `SITE_URL` to where they will be, and `API_URL` to the server. Start the server with `API_ONLY=true` and the same `SITE_URL`. Each page is a folder with an `index.html`. The host has to send the security headers that `render.yaml` lists.
 
 ## Tests
 

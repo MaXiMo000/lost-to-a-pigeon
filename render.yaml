@@ -15,6 +15,13 @@ services:
       - key: API_URL
         value: https://lost-to-a-pigeon.onrender.com
     routes:
+      # Every page is a folder, so its address ends in a slash.
+      - type: redirect
+        source: /pigeon
+        destination: /pigeon/
+      - type: redirect
+        source: /pigeon/why
+        destination: /pigeon/why/
       # An address without a page shows the wall.
       - type: rewrite
         source: /:game/:card/:signature

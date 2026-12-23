@@ -34,7 +34,7 @@ export class Street {
     find('back').addEventListener('click', (event) => this.#follow(event, WALL));
     find('close').addEventListener('click', () => find('why').close());
     find('why').addEventListener('click', (event) => { if (event.target === event.currentTarget) event.currentTarget.close(); });
-    find('why').addEventListener('close', () => { if (location.pathname.endsWith('/why')) this.#leadHome(); });
+    find('why').addEventListener('close', () => { if (location.pathname.endsWith('/why/')) this.#leadHome(); });
     history.replaceState({ at }, '');
     addEventListener('popstate', (event) => this.#go(event.state?.at ?? WALL));
 
@@ -79,7 +79,7 @@ export class Street {
 
   // Makes the address that of the flyer itself, and no longer of a friend's result or the explanation.
   #leadHome() {
-    history.replaceState(history.state, '', `/${GAMES[this.stage.at].id}`);
+    history.replaceState(history.state, '', `/${GAMES[this.stage.at].id}/`);
     document.title = TITLE;
   }
 
@@ -90,7 +90,7 @@ export class Street {
   #buildWall() {
     this.links = GAMES.map((game, i) => {
       const link = game.open
-        ? make('a', { href: `/${game.id}`, textContent: game.name })
+        ? make('a', { href: `/${game.id}/`, textContent: game.name })
         : make('button', { type: 'button', textContent: `${game.name}. Not open yet.` });
       link.addEventListener('click', (event) => {
         if (game.open) this.#follow(event, i);

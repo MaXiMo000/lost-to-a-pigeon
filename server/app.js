@@ -43,10 +43,10 @@ export async function startServer({ port = 8080, host = '0.0.0.0', origin, apiOn
     if (url.pathname.startsWith('/api/')) return api(req, res, url, networkOf(clientAddress(req, addressHeader)));
     if (req.method !== 'GET' && req.method !== 'HEAD') return plain(res, 405, 'Use GET.', { Allow: 'GET, HEAD' });
     if (url.pathname === '/health') return plain(res, 200, 'ok');
-    if (apiOnly) return plain(res, 301, 'The site has moved.', { Location: origin + url.pathname });
+    const path = pages.has(`${url.pathname}/`) ? `${url.pathname}/` : url.pathname; // a page's address ends in a slash
+    if (apiOnly || path !== url.pathname) return plain(res, 301, 'The page is somewhere else.', { Location: `${apiOnly ? origin : ''}${path}${url.search}` });
     if (site.sendFile(req, res, url)) return;
-
-    const page = pages.get(url.pathname);
+    const page = pages.get(path);
     site.sendPage(req, res, page ?? pages.get('/'), page ? 200 : 404);
   }
 
