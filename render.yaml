@@ -84,6 +84,11 @@ services:
         value: "26"
       - key: NODE_ENV
         value: production
+      # The pages are above. This server only plays the matches for them, and sends visitors there.
+      - key: API_ONLY
+        value: "true"
+      - key: SITE_URL
+        value: https://losttoapigeon.onrender.com
       # Signs result links. Render makes it up at the first deploy and keeps it.
       - key: RESULT_SECRET
         generateValue: true

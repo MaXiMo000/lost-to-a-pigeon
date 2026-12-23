@@ -2,9 +2,9 @@
 
 A web game in which you take tests that scientists gave to animals, and try to beat the animal.
 
-**Play it at [lost-to-a-pigeon.onrender.com](https://lost-to-a-pigeon.onrender.com)**
+**Play it at [losttoapigeon.onrender.com](https://losttoapigeon.onrender.com)**
 
-[![Flyers on a green fence: lost to a pigeon, to a sea lion, to a chimp and to ants](web/previews/wall.jpg)](https://lost-to-a-pigeon.onrender.com)
+[![Flyers on a green fence: lost to a pigeon, to a sea lion, to a chimp and to ants](web/previews/wall.jpg)](https://losttoapigeon.onrender.com)
 
 The first one is a cup game against a pigeon. One of three cups has a fry under it. You pick a cup, he knocks over an empty one, and you keep your cup or swap it for the last one. He gets the cup you leave. Whoever has more fries after nine rounds wins.
 
