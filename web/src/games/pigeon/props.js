@@ -61,6 +61,11 @@ export function drawFry(ink) {
   ink.begin().to(-49, 3).to(-8, -4).to(42, -1).end(8).line(2.8, { taper: 0.2 });
 }
 
+/** One letter of his snoring, 40 across, as if cut out of paper. */
+export function drawZ(ink) {
+  ink.begin().corner(-19, -21).corner(20, -22).corner(19, -11).corner(-3, 10).corner(20, 9).corner(19, 21).corner(-20, 21).corner(-19, 11).corner(3, -10).corner(-19, -9).close(1).flat(C.white).line(5);
+}
+
 /** One mark of a tally, 88 long, as if made with a thick pen. */
 export function drawMark(ink) {
   ink.begin().to(-44, 1).to(0, -2).to(44, 1).end(8).line(12, { taper: 0.08 });

@@ -2,26 +2,34 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="{{policy}}">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{title}}</title>
 <meta name="description" content="{{about}}">
+<meta name="robots" content="max-image-preview:large">
 <meta name="theme-color" content="#0c5f49">
+<link rel="canonical" href="{{address}}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Lost to a Pigeon">
 <meta property="og:title" content="{{title}}">
 <meta property="og:description" content="{{about}}">
+<meta property="og:url" content="{{shareAs}}">
 <meta property="og:image" content="{{picture}}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{{alt}}">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script type="application/ld+json">{ "@context": "https://schema.org", "@type": "WebSite", "name": "Lost to a Pigeon", "url": "{{home}}" }</script>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" sizes="any" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/libre-franklin-500.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/libre-franklin-800.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles/base.css">
 <link rel="stylesheet" href="/styles/page.css">
 <script type="module" src="/src/main.js"></script>
 </head>
-<body data-view="{{view}}" data-game="{{game}}" data-score="{{score}}">
+<body data-view="{{view}}" data-game="{{game}}" data-card="{{card}}" data-api="{{api}}">
 <canvas id="street" aria-hidden="true"></canvas>
 
 <main>
@@ -32,25 +40,34 @@
   </section>
 
   <section id="flyer" hidden>
-    <h2 id="flyer-name" class="unseen" tabindex="-1"></h2>
+    <h1 id="flyer-name" class="unseen" tabindex="-1"></h1>
     <p id="pitch"></p>
     <div id="tabs"></div>
     <a id="back" href="/">All flyers</a>
   </section>
 
   <section id="scene" aria-label="The game" tabindex="-1" hidden></section>
+
+  <!-- For browsers that cannot draw the street -->
+  <article id="plain" hidden>
+    <h1>{{title}}</h1>
+    <p>{{about}}</p>
+    <img src="{{picture}}" alt="{{alt}}" width="1200" height="630" loading="lazy">
+    <!-- text -->
+    <ul>
+      <!-- links -->
+    </ul>
+    <p class="note">The game needs JavaScript and graphics acceleration, and this browser has one of them turned off. Turn it on in the settings, or open the page in another browser.</p>
+  </article>
 </main>
 
 <dialog id="why" aria-labelledby="sheet-title">
   <header>
-    <h2 id="sheet-title"></h2>
+    <h2 id="sheet-title" tabindex="-1" autofocus></h2>
     <button id="close" type="button">Close</button>
   </header>
   <div id="sheet"></div>
 </dialog>
-
-<p id="sorry" hidden>Your browser cannot draw this page. Turn on graphics acceleration in its settings, or open the page in another browser.</p>
-<noscript><p id="noscript">This page is a game, and it needs JavaScript to run.</p></noscript>
 
 <svg width="0" height="0" aria-hidden="true">
   <symbol id="fry" viewBox="0 0 24 48"><path d="M7 4 17 2.5 18 25 17 45 6.5 46 7.5 25Z"/></symbol>

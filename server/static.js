@@ -1,21 +1,24 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, extname, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { brotliCompressSync } from 'node:zlib';
 
+/** The folder with everything the browser gets. */
+export const WEB_ROOT = fileURLToPath(new URL('../web', import.meta.url));
+
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8',
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.woff2': 'font/woff2',
+  '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8',
 };
 const KEEP = 'public, max-age=31536000, immutable';
-
-const escapeHtml = (text) => String(text).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt()};`);
 
 const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? walk(join(dir, d.name)) : [join(dir, d.name)]));
 
 function entry(body, type) {
   const hash = createHash('sha256').update(body).digest('base64url').slice(0, 16);
-  return { body, type, hash, etag: `"${hash}"`, brotli: /^text|svg/.test(type) ? brotliCompressSync(body) : null };
+  return { body, type, hash, etag: `"${hash}"`, brotli: /^text|xml/.test(type) ? brotliCompressSync(body) : null };
 }
 
 // The modules a page script loads: it and everything it imports, followed through `from '...'`.
@@ -35,8 +38,8 @@ function modulesFrom(files, start) {
  * file from that list and never touches the disk.
  *
  * The page links its styles, icon and script by content hash (?v=hash) and an import map does the same
- * for the modules, so browsers keep them for a year and fetch only what changed. `inlineScripts` is the
- * Content-Security-Policy hash that allows that one import map.
+ * for the modules, so browsers keep them for a year and fetch only what changed. `template` is that page,
+ * and `inlineScripts` the Content-Security-Policy hash that allows its import map.
  */
 export function createStatic(root) {
   const files = new Map();
@@ -56,7 +59,7 @@ export function createStatic(root) {
   }
   const modules = modulesFrom(files, '/src/main.js');
   const importMap = JSON.stringify({ imports: Object.fromEntries(modules.map((url) => [url, hashed(url)])) });
-  const html = files.get('/index.html').body.toString()
+  const template = files.get('/index.html').body.toString()
     .replace(/ (href|src)="(\/[^":?#]+)"/g, (all, attr, path) => (files.has(path) ? ` ${attr}="${hashed(path)}"` : all))
     .replace('<script type="module"', () => [
       `<script type="importmap">${importMap}</script>`,
@@ -78,10 +81,16 @@ export function createStatic(root) {
   }
 
   return {
+    files,
+    template,
+    hashed,
     inlineScripts: `'sha256-${createHash('sha256').update(importMap).digest('base64')}'`,
 
-    /** The page with `{{name}}` marks filled in, ready to be sent by sendPage. */
-    fillPage: (values) => entry(Buffer.from(html.replace(/\{\{(\w+)\}\}/g, (_, name) => escapeHtml(values[name]))), TYPES['.html']),
+    /** Adds a file that is not on the disk. */
+    addFile(url, text) { files.set(url, entry(Buffer.from(text), TYPES[extname(url)])); },
+
+    /** Makes a page that sendPage can send. */
+    page: (html) => entry(Buffer.from(html), TYPES['.html']),
 
     sendPage: (req, res, page, status) => send(req, res, page, 'no-cache', status),
 

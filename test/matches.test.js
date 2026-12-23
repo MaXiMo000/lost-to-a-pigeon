@@ -20,7 +20,7 @@ test('the same move sent again gets the same answer and counts once', () => {
   assert.deepEqual(matches.move(id, { turn: 0, add: 5 }), { sum: 5 });
   assert.deepEqual(matches.move(id, { turn: 0, add: 5 }), { sum: 5 });
   assert.deepEqual(matches.move(id, { turn: 1, add: 1 }), { sum: 6 });
-  const last = { sum: 8, score: [8], ticket: 'counting 8' };
+  const last = { sum: 8, score: [8], link: 'counting 8' };
   assert.deepEqual(matches.move(id, { turn: 2, add: 2 }), last);
   assert.deepEqual(matches.move(id, { turn: 2, add: 2 }), last);
 });

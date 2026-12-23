@@ -1,6 +1,6 @@
 import { showWhy } from './why.js';
 import { ROUNDS, endFlyer, startFlyer } from './flyer.js';
-import { AFTER, PLAY, START, boast, friend, verdict } from './lines.js';
+import { AFTER, MADE_UP, PLAY, START, boast, friend, verdict } from './lines.js';
 import { playMatch } from './play.js';
 
 // A fresh flyer whose first tab is already off, for matches that do not start at the flyer.
@@ -26,7 +26,7 @@ async function play(street) {
     ...verdict(fries, swaps),
     tabs: [
       { label: AFTER.again, tears: true, run: () => { stage.paste(startedFlyer(stage.ink)); return play(street); } },
-      { label: AFTER.share, run: () => street.share(boast(fries), match.ticket) },
+      { label: AFTER.share, run: () => street.share(boast(fries), match.link) },
       { label: AFTER.why, run: () => showWhy(match) },
     ],
   });
@@ -37,8 +37,12 @@ export const pigeon = {
   id: 'pigeon',
   name: START.name,
 
-  /** The flyer that starts it, or with a `score` the one a friend's link leads to. */
-  open(ink, score) {
-    return { poster: startFlyer(ink, score?.[0]), ...(score ? friend(score[0]) : START), tabs: [{ label: PLAY, tears: true, run: play }] };
+  madeUp: MADE_UP,
+
+  /** The flyer that starts it, or the one for a friend's match with this many `fries`. */
+  open(ink, fries) {
+    return { poster: startFlyer(ink, fries), ...(fries === undefined ? START : friend(fries)), tabs: [{ label: PLAY, tears: true, run: play }] };
   },
+
+  explain: () => showWhy(),
 };

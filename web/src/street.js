@@ -1,3 +1,4 @@
+import { isReal } from './api.js';
 import { GAMES } from './games/index.js';
 import { isCalm } from './motion.js';
 import { find, make, place, whileHeld } from './page.js';
@@ -5,6 +6,7 @@ import { Stage } from './stage.js';
 
 const SAID_FOR = 2400; // ms a tab shows what it did before it says again what it does
 const WALL = -1;       // the place in the browser's history that is not at one flyer
+const WAITED = 1200;   // ms for the page to load; anyone who waited longer sees the wall at once
 const TITLE = 'Lost to a Pigeon';
 const CLEARANCE = 18;  // CSS pixels between the words on a chest and the tabs
 
@@ -23,15 +25,16 @@ export class Street {
   }
 
   /** Opens the street at the address the page was asked for. */
-  open({ view, game, score }) {
+  open({ view, game, card }) {
     const { stage } = this, at = GAMES.findIndex((g) => g.id === game);
-    this.fronts = GAMES.map((g, i) => g.open?.(stage.ink, i === at && score ? score.split(',').map(Number) : undefined) ?? { poster: g.flyer(stage.ink) });
+    this.fronts = GAMES.map((g, i) => g.open?.(stage.ink, i === at && card ? Number(card) : undefined) ?? { poster: g.flyer(stage.ink) });
     stage.hang(this.fronts.map((f) => f.poster));
     stage.whenSized = () => this.#arrange();
     this.#buildWall();
     find('back').addEventListener('click', (event) => this.#follow(event, WALL));
     find('close').addEventListener('click', () => find('why').close());
     find('why').addEventListener('click', (event) => { if (event.target === event.currentTarget) event.currentTarget.close(); });
+    find('why').addEventListener('close', () => { if (location.pathname.endsWith('/why')) this.#leadHome(); });
     history.replaceState({ at }, '');
     addEventListener('popstate', (event) => this.#go(event.state?.at ?? WALL));
 
@@ -40,7 +43,9 @@ export class Street {
       stage.near = 1;
       stage.run();
       this.present(this.fronts[at]);
-    } else if (view === 'wall' && !isCalm()) {
+      if (view === 'why') GAMES[at].explain();
+      if (view === 'shared') this.#check(this.fronts[at]);
+    } else if (view === 'wall' && !isCalm() && performance.now() < WAITED) {
       this.#enter();
     } else {
       stage.run();
@@ -59,6 +64,23 @@ export class Street {
       if (this.visit === visit) throw err;
       return gone();
     }
+  }
+
+  // A friend's result is on show until the server says that it is made up. Then the plain flyer goes over it.
+  async #check(front) {
+    const { stage } = this, game = GAMES[stage.at];
+    if (await this.live(isReal(location.pathname.slice(1))) || front.left) return;
+    const plain = { ...game.open(stage.ink), text: game.madeUp };
+    this.#show('');
+    this.#leadHome();
+    await this.live(stage.paste(plain.poster));
+    this.present(plain);
+  }
+
+  // Makes the address that of the flyer itself, and no longer of a friend's result or the explanation.
+  #leadHome() {
+    history.replaceState(history.state, '', `/${GAMES[this.stage.at].id}`);
+    document.title = TITLE;
   }
 
   #show(name) { for (const [view, node] of Object.entries(this.views)) node.hidden = view !== name; }
@@ -85,13 +107,13 @@ export class Street {
     const { stage } = this;
     stage.walls.slice(1).forEach(async ([poster], i) => {
       poster.land = 0;
-      await stage.timeline.wait(1420 + i * 170);
+      await stage.timeline.wait(700 + i * 170);
       stage.land(poster);
     });
     stage.near = 1;
     stage.run();
-    await this.live(stage.timeline.wait(1000));
-    await this.live(stage.stepBack(1150));
+    await this.live(stage.timeline.wait(450));
+    await this.live(stage.stepBack(850));
     this.#show('wall');
   }
 
@@ -158,8 +180,7 @@ export class Street {
         const torn = under(event);
         hold(-1);
         front.left = true;
-        history.replaceState({ at: stage.at }, '', `/${GAMES[stage.at].id}`); // no longer a friend's score
-        document.title = TITLE;
+        this.#leadHome();
         this.#show('scene');
         this.root.focus({ preventScroll: true });
         await this.live(poster.tear(stage.timeline, torn));
@@ -173,8 +194,8 @@ export class Street {
   }
 
   /** Hands a result to the phone's share menu, or copies it. Returns what to say on the button. */
-  async share(text, ticket) {
-    const url = `${location.origin}/r/${ticket}`;
+  async share(text, link) {
+    const url = `${location.origin}/${link}`;
     if (navigator.share && matchMedia('(pointer: coarse)').matches) {
       await navigator.share({ text, url }).catch(() => {}); // closing the menu is not an error
       return null;

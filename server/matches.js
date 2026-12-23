@@ -13,7 +13,8 @@ export class Refusal extends Error {
 
 /**
  * Runs matches of any game in games/. A match is played here and not in the browser: a player sends
- * moves, one turn at a time, and gets back only what that move shows them.
+ * moves, one turn at a time, and gets back only what that move shows them. `onEnd` makes the link to a
+ * finished match.
  *
  * Matches are kept in memory, least recently played first.
  * shortcut: one process, and a restart ends open matches. Move them to a shared store to run several.
@@ -60,7 +61,7 @@ export function createMatches({ games, onEnd, now = Date.now, idleFor = IDLE_FOR
         return turns[turn].reply;
       }
       const reply = game.play(state, move);
-      if (reply.score) reply.ticket = onEnd(game, reply.score);
+      if (reply.score) reply.link = onEnd(game, reply.score);
       turns.push({ move, reply });
       return reply;
     },

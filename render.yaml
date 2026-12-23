@@ -1,11 +1,74 @@
 # Render Blueprint: New > Blueprint, then pick this repository. See "Deploy" in the README.
 services:
+  # The pages, as plain files. These are always there, while a free server sleeps when nobody visits.
+  - type: web
+    name: losttoapigeon
+    runtime: static
+    buildCommand: npm test && npm run export # a version that fails its tests never goes live
+    staticPublishPath: ./dist
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: "26"
+      - key: SITE_URL
+        value: https://losttoapigeon.onrender.com
+      - key: API_URL
+        value: https://lost-to-a-pigeon.onrender.com
+    routes:
+      # A shared result has a signature after it, which the page asks the server about.
+      - type: rewrite
+        source: /:game/:card/:signature
+        destination: /:game/:card/index.html
+      - type: rewrite
+        source: /:game/:page
+        destination: /:game/:page/index.html
+      - type: rewrite
+        source: /:game
+        destination: /:game/index.html
+    headers:
+      # The rest of the policy is in the pages themselves.
+      - path: /*
+        name: Content-Security-Policy
+        value: frame-ancestors 'none'
+      - path: /*
+        name: Cross-Origin-Opener-Policy
+        value: same-origin
+      - path: /*
+        name: Permissions-Policy
+        value: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+      - path: /*
+        name: Referrer-Policy
+        value: no-referrer
+      - path: /*
+        name: Strict-Transport-Security
+        value: max-age=31536000; includeSubDomains
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      # The pages ask for these by content (?v=hash), so they never change.
+      - path: /src/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /styles/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /fonts/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /previews/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+
+  # The server that plays the matches
   - type: web
     name: lost-to-a-pigeon
     runtime: node
     plan: free
     region: virginia
-    buildCommand: npm test # nothing needs building, and a version that fails its tests never goes live
+    buildCommand: npm test
     startCommand: node server/main.js
     healthCheckPath: /health
     autoDeployTrigger: commit

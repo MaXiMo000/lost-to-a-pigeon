@@ -4,22 +4,22 @@ import { clamp } from '../../motion.js';
  * Every position at the pigeon's table, in CSS pixels from the top of its screen. The table is `drop`
  * pixels below the flyer, close enough that the flyer's tabs still hang into view.
  */
-export function layOutTable({ w, h, wide, foot, board }) {
+export function layOutTable({ w, h, wide, short, foot, board }) {
   const strip = Math.round(clamp(h * 0.076, 36, 68));
   const panel = Math.round(wide ? clamp(h * 0.31, 168, 284) : clamp(h * 0.36, 240, 296));
   const lip = h - panel, depth = Math.round(clamp(h * 0.105, 38, 96));
   const front = Math.min(w / 2 - (wide ? 36 : 8), 560);
   const gap = Math.min(front * 0.62, 240), cup = clamp(gap / 136, 0.5, 1.28) * clamp(h / 640, 0.62, 1);
   const stand = lip - depth + 10;
-  const side = wide && front > 420; // score beside the words instead of above them
+  const side = wide && !short && front > 420; // score beside the words instead of above them
   const sign = Math.min(board * 0.55, 290), slipTall = clamp(h * 0.068, 48, 60);
   return {
     w, h, drop: foot - strip, strip, panel, lip, depth, front, back: front * 0.9, gap, cup, stand, side,
     bird: Math.min((stand - 4) / 690, front / 285),
     signs: side ? [w / 2 - board, w / 2 + board].map((x) => ({ x: x - sign / 2, y: strip + (lip - depth - strip) * 0.16, w: sign })) : [],
-    slip: { w: Math.min(front - 16, 218), h: slipTall, y: side ? lip + panel * 0.58 : h - slipTall - clamp(h * 0.03, 12, 24) },
+    slip: { w: Math.min(front - 16, 218), h: slipTall, y: side ? lip + panel * 0.58 : h - slipTall - clamp(h * 0.03, 8, 24) },
     // Two scores in one line: a name `edge` from each side of the box, and its marks from there inwards.
-    tally: side ? { y: lip + panel * 0.27, edge: front - 44, name: 25, marks: 60, size: 1 } : { y: lip + 40, edge: front - 14, name: 20, marks: 44, size: 0.72 },
+    tally: side ? { y: lip + panel * 0.27, edge: front - 44, name: 25, marks: 60, size: 1 } : { y: lip + (wide ? 30 : 40), edge: front - 14, name: 20, marks: 44, size: 0.72 },
     // Where the box itself is printed on, if there is room next to the words.
     prints: side ? { x: front - 76, y: lip + panel * 0.74, size: clamp(panel / 330, 0.5, 0.86) } : null,
   };

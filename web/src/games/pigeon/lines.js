@@ -9,19 +9,27 @@ export const START = {
   text: 'Real pigeons learned to win this game. Students did not. Tear off a tab and try.',
 };
 
-export const ASK = { pick: 'Pick a cup.', choose: 'Keep your cup, or swap?', again: 'Try again', restart: 'Start again', keep: 'Keep my cup', swap: 'Swap cups' };
+/** For someone who follows a link with a score that nobody got. */
+export const MADE_UP = 'Somebody made that score up. Tear off a tab and get a real one.';
+
+export const ASK = { pick: 'Pick a cup.', choose: 'Keep your cup, or swap?', hush: 'Shh.', again: 'Try again', restart: 'Start again', keep: 'Keep my cup', swap: 'Swap cups' };
 
 export const SAY = {
   wait: 'He is setting up.',
-  first: 'One of these has a fry under it.',
+  asleep: 'He has dozed off. It can take him a minute to wake up.',
+  first: 'One of these has a fry under it. He knows which.',
   checking: 'He looks at the other two.',
-  empty: 'That one is empty. He gets whichever cup you leave.',
-  emptyAgain: 'That one is empty.',
+  // What he does in each round. The last one is for all rounds after that.
+  empty: [
+    'He knows where the fry is, so the cup he knocks over is always empty.',
+    'Empty, as always. He gets whichever cup you leave.',
+    'Empty, as always.',
+  ],
 };
 
 const EATEN = [
   'He eats it. He looks at you while he does.',
-  'Gone in one gulp. He has no teeth, so there was never going to be any chewing.',
+  'Gone in one gulp. He has no teeth, so there is no chewing.',
   'That was your fry. It is his now, in every sense.',
   'He saw that coming. You did not.',
   'Down it goes. He is getting rounder.',
@@ -88,28 +96,32 @@ export function boast(mine) {
   return mine > his ? `I beat a pigeon, ${fries(mine)} to ${his}. Your turn.` : `I lost to a pigeon, ${fries(his)} to ${mine}. Can you do better?`;
 }
 
-/** The words on the sheet that explains the game. The numbers are from the study it links to. */
+/** The words on the sheet that explains the game, next to those in explained.js. */
 export const WHY = {
   title: 'Why swapping wins',
-  reason: 'Your first cup is right one time in three. When it is wrong, he has to lift the only other empty cup, so the fry is under the last one. That is two times in three. Swap, and you win twice as often.',
+  puzzle: 'The Monty Hall problem',
+  cases: 'All three ways it can go. Pink is the cup you get if you swap.',
   replay: 'Where the fry was in your match. Pink is the cup you took.',
   first: 'Your first cup',
-  other: 'The cup you could swap for',
-  sums: (kept, swapped) => `Keeping your first cup every time would have won you ${fries(kept)}. Swapping every time, ${fries(swapped)}.${kept > swapped ? ' Nine rounds can go against you. A hundred almost never do.' : ''}`,
-  often: 'How often they swapped',
+  last: 'The last cup',
+  sums: (kept, swapped) => `Keeping your first cup every time would have won you ${fries(kept)}. Swapping every time, ${fries(swapped)}.`,
+  hundred: 'A hundred rounds',
+  dealt: 'Nine rounds can go against you. Here are a hundred, dealt just now.',
+  keep: 'Keep every time',
+  swap: 'Swap every time',
+  fries,
+  deal: 'Deal another hundred',
   swapped: (you) => [
     { who: 'Pigeons on day one', share: 36 },
-    { who: 'You just now', share: you, isYou: true },
+    ...(you === undefined ? [] : [{ who: 'You just now', share: you, isYou: true }]),
     { who: 'Students after 150 rounds', share: 66 },
     { who: 'Pigeons on day thirty', share: 96 },
   ].sort((a, b) => a.share - b.share),
-  study: 'Six pigeons played it for a month, with lit keys to peck in place of cups. Six students got 200 rounds each. Nobody told any of them the trick. From ',
-  source: 'Herbranson and Schroeder, 2010',
-  paper: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC3086893/',
+  play: 'Play the pigeon',
   fair: 'He did not cheat',
   unchecked: 'All nine rounds were set before you picked your first cup, and sealed.',
   sealed: 'All nine rounds were set before you picked your first cup, and sealed. Your browser has just checked every seal, and they all match.',
   broken: (round) => `Round ${round} does not match the seal you were given before it. That should never happen.`,
   show: 'Show the seals',
-  how: 'For each round: the note he wrote before you started, then the SHA-256 seal you were sent. The note says the round, the cup with the fry and which empty cup he lifts if he has two, all counted from 0, and ends in random letters so nobody could guess it from the seal.',
+  how: 'For each round: the note he wrote before you started, then the SHA-256 seal you were sent. The note says the round, the cup with the fry and which empty cup he knocks over if he has two, all counted from 0, and ends in random letters so nobody could guess it from the seal.',
 };

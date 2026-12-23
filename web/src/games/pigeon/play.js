@@ -6,27 +6,40 @@ import { Table } from './table.js';
 
 const SHUFFLES = [5, 4]; // cup swaps before the first rounds
 const FEWER = 3;         // and before the others
+const NAP = 2000;        // ms without an answer from the server before he nods off
 
 /**
- * Plays a match at the table and returns what happened: the score, the ticket for its share link, and
- * the rounds with their seals. It returns null when the match was lost on the way. `live` wraps
- * everything that is waited for, and never answers once the player has left.
+ * Plays a match at the table and returns what happened: the score, its share link, and the rounds with
+ * their seals. It returns null when the match was lost on the way. `live` wraps everything that is waited
+ * for, and never answers once the player has left.
  */
 export async function playMatch({ stage, root, live }) {
   const table = new Table(stage.ink, stage.timeline);
   stage.setScene(table);
   const desk = createDesk(root, table);
 
-  // Asks the server until it answers. When it cannot, the player says when to try again.
+  function nodOff() {
+    table.bird.sleep();
+    desk.say(SAY.asleep, ASK.hush);
+  }
+
+  // Asks the server until it answers. He sleeps through a long wait. When there is no answer at all, the
+  // player says when to try again.
   async function insist(request) {
     for (;;) {
+      const nap = setTimeout(nodOff, NAP);
       try {
-        return await live(request());
+        const reply = await live(request());
+        clearTimeout(nap);
+        await live(table.wakeUp());
+        return reply;
       } catch (err) {
+        clearTimeout(nap);
         if (!(err instanceof Trouble) || err.over) throw err;
         desk.say(err.message);
         await live(desk.ask({ slips: [{ label: ASK.again }] }));
-        desk.say(SAY.wait);
+        if (table.bird.asleep) nodOff();
+        else desk.say('');
       }
     }
   }
@@ -46,17 +59,17 @@ export async function playMatch({ stage, root, live }) {
     const other = 3 - first - lifted, names = [];
     names[first] = `Keep cup ${first + 1}`;
     names[other] = `Swap for cup ${other + 1}`;
-    desk.say(round ? SAY.emptyAgain : SAY.empty, ASK.choose);
+    desk.say(SAY.empty[round] ?? SAY.empty.at(-1), ASK.choose);
     const cup = await live(desk.ask({ cups: names, slips: [{ label: ASK.keep, value: first }, { label: ASK.swap, value: other }] }));
 
     desk.say('');
-    const { fry, note, score, ticket } = await insist(() => match.move({ cup }));
+    const { fry, note, score, link } = await insist(() => match.move({ cup }));
     await live(table.reveal(cup, 3 - lifted - cup, fry));
     const won = fry === cup;
     desk.say(narrate(won));
     await live(won ? table.keepFry() : table.eatFry());
     desk.count(table.fries, table.eaten);
-    return { round, first, lifted, cup, fry, note, score, ticket };
+    return { round, first, lifted, cup, fry, note, score, link };
   }
 
   try {
@@ -66,8 +79,8 @@ export async function playMatch({ stage, root, live }) {
     while (rounds.length < ROUNDS) rounds.push(await playRound(match, rounds.length, narrate));
     await live(stage.timeline.wait(1300));
     desk.close();
-    const { score, ticket } = rounds.at(-1);
-    return { score, ticket, rounds, seals: match.opening.seals, fat: table.bird.fat };
+    const { score, link } = rounds.at(-1);
+    return { score, link, rounds, seals: match.opening.seals, fat: table.bird.fat };
   } catch (err) {
     if (!(err instanceof Trouble)) throw err;
     // The server no longer knows this match, so there is nothing to go on with.

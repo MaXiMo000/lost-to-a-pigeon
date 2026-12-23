@@ -1,27 +1,22 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
-const VERSION = 1, SIGNATURE = 16; // bytes
+const SIGNATURE = 16; // bytes
 
 /**
- * Turns the score of a finished match into a short signed ticket for its share link, and back. The score
- * is in the ticket itself, so links outlive restarts and nothing about players is stored.
+ * Signs the addresses of shared results, such as pigeon/7, so a score cannot be made up. The score is in
+ * the address itself, so links outlive restarts and nothing about players is stored.
  */
-export function createResults({ secret, games }) {
-  const sign = (head) => createHmac('sha256', secret).update(head).digest().subarray(0, SIGNATURE);
+export function createResults(secret) {
+  const sign = (result) => createHmac('sha256', secret).update(result).digest().subarray(0, SIGNATURE);
 
   return {
-    write(game, score) {
-      const head = Buffer.from([VERSION, game.code, ...score]);
-      return Buffer.concat([head, sign(head)]).toString('base64url');
-    },
+    /** The address of a result with its signature after it. */
+    write: (result) => `${result}/${sign(result).toString('base64url')}`,
 
-    /** The game and score on a ticket, or null when it was not written here. */
-    read(ticket) {
-      const bytes = Buffer.from(ticket, 'base64url'), head = bytes.subarray(0, -SIGNATURE);
-      if (!head.length || bytes.toString('base64url') !== ticket) return null; // only one way to write each ticket
-      if (!timingSafeEqual(sign(head), bytes.subarray(-SIGNATURE))) return null;
-      const [version, code, ...score] = head, game = games.find((g) => g.code === code);
-      return version === VERSION && game ? { game, score } : null;
+    /** True for an address that was written here. */
+    isReal(address) {
+      const cut = address.lastIndexOf('/'), given = Buffer.from(address.slice(cut + 1), 'base64url');
+      return given.length === SIGNATURE && timingSafeEqual(sign(address.slice(0, Math.max(cut, 0))), given);
     },
   };
 }

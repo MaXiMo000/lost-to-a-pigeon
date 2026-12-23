@@ -8,6 +8,7 @@
   "engines": { "node": ">=22.9" },
   "scripts": {
     "start": "node --env-file-if-exists=.env server/main.js",
+    "export": "node --env-file-if-exists=.env server/export.js",
     "test": "node --test \"test/*.test.js\""
   }
 }

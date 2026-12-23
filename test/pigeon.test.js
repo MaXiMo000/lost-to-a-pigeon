@@ -4,7 +4,7 @@ import { ROUNDS, pigeon } from '../server/games/pigeon.js';
 import { createMatches } from '../server/matches.js';
 import { isSealed } from '../web/src/games/pigeon/seals.js';
 
-const matches = createMatches({ games: [pigeon], onEnd: () => 'ticket' });
+const matches = createMatches({ games: [pigeon], onEnd: () => 'link' });
 
 /** Plays a whole match. `swaps(round)` says whether to swap. Returns what the player saw. */
 function play(swaps) {
@@ -24,11 +24,11 @@ test('nothing about the fry is sent before the last choice of a round', () => {
   for (const seal of opening.seals) assert.match(seal, /^[0-9a-f]{64}$/);
   for (const { round, picked, ended } of rounds) {
     assert.deepEqual(Object.keys(picked), ['lifted']);
-    assert.deepEqual(Object.keys(ended), round === ROUNDS - 1 ? ['fry', 'note', 'score', 'ticket'] : ['fry', 'note']);
+    assert.deepEqual(Object.keys(ended), round === ROUNDS - 1 ? ['fry', 'note', 'score', 'link'] : ['fry', 'note']);
   }
 });
 
-test('he never lifts the cup you picked or the one with the fry', () => {
+test('he never knocks over the cup you picked or the one with the fry', () => {
   for (let i = 0; i < 300; i++) {
     for (const { first, picked, ended } of play(() => false).rounds) {
       assert.notEqual(picked.lifted, first);
@@ -37,7 +37,7 @@ test('he never lifts the cup you picked or the one with the fry', () => {
   }
 });
 
-test('the cup he lifted cannot be chosen', () => {
+test('the cup he knocked over cannot be chosen', () => {
   const { id } = matches.start('pigeon'), { lifted } = matches.move(id, { turn: 0, cup: 0 });
   assert.throws(() => matches.move(id, { turn: 1, cup: lifted }), /already empty/);
 });
@@ -56,7 +56,7 @@ test('swapping finds the fry two times in three, keeping one time in three, and 
     const rounds = Array.from({ length: 2000 }, () => play(() => swaps).rounds).flat();
     about(rounds, expected, (r) => r.cup === r.ended.fry);
     for (const cup of [0, 1, 2]) about(rounds, 1 / 3, (r) => r.ended.fry === cup);
-    // When both other cups are empty, the one he lifts says nothing.
+    // When both other cups are empty, the one he knocks over says nothing.
     about(rounds.filter((r) => r.first === r.ended.fry), 1 / 2, (r) => r.picked.lifted === (r.first ? 0 : 1));
   }
 });

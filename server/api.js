@@ -3,7 +3,7 @@ import { createLimiter } from './limiter.js';
 
 const BODY_LIMIT = 256; // bytes; a move is about 20
 const STARTS_PER_MINUTE = 60, MOVES_PER_MINUTE = 900; // from one network, which can be a whole school
-const MOVES = /^\/api\/matches\/([\w-]{22})\/moves$/;
+const MOVES = /^\/api\/matches\/([\w-]{22})\/moves$/, RESULTS = '/api/results/';
 
 class HttpError extends Error {
   constructor(status, message, headers) {
@@ -18,8 +18,8 @@ function send(res, status, body, headers = {}) {
   res.end(JSON.stringify(body));
 }
 
-// Other sites cannot send this content type without asking first, and that question is never answered,
-// so matches can only be played from this site.
+// Other sites cannot send this content type without asking first, and only this site ever gets a yes, so
+// matches can only be played from here.
 async function readJson(req) {
   if (!/^application\/json\b/.test(req.headers['content-type'] ?? '')) throw new HttpError(415, 'Send JSON.');
   let size = 0;
@@ -39,7 +39,7 @@ async function readJson(req) {
 }
 
 /** The JSON API. The returned handler answers every path under /api/. */
-export function createApi(matches) {
+export function createApi(matches, results) {
   const mayStart = createLimiter({ limit: STARTS_PER_MINUTE }), mayMove = createLimiter({ limit: MOVES_PER_MINUTE });
 
   const allow = (hit, network) => {
@@ -47,10 +47,12 @@ export function createApi(matches) {
   };
 
   async function answer(req, res, path, network) {
-    const id = path.match(MOVES)?.[1];
-    if (!id && path !== '/api/matches') throw new HttpError(404, 'Nothing here.');
-    if (req.method !== 'POST') throw new HttpError(405, 'Use POST.', { Allow: 'POST' });
-    allow(id ? mayMove : mayStart, network);
+    const id = path.match(MOVES)?.[1], result = path.startsWith(RESULTS) && path.slice(RESULTS.length);
+    if (!id && !result && path !== '/api/matches') throw new HttpError(404, 'Nothing here.');
+    const method = result ? 'GET' : 'POST';
+    if (req.method !== method) throw new HttpError(405, `Use ${method}.`, { Allow: method });
+    allow(id || result ? mayMove : mayStart, network);
+    if (result) return send(res, 200, { real: results.isReal(result) });
     const body = await readJson(req);
     if (id) send(res, 200, matches.move(id, body));
     else send(res, 201, matches.start(body.game));

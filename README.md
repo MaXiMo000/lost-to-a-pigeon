@@ -2,9 +2,13 @@
 
 A web game in which you take tests that scientists gave to animals, and try to beat the animal.
 
-The first one is a cup game against a pigeon. One of three cups has a fry under it. You pick a cup, he lifts an empty one, and you keep your cup or swap it for the last one. He gets the cup you leave. Whoever has more fries after nine rounds wins.
+**Play it at [lost-to-a-pigeon.onrender.com](https://lost-to-a-pigeon.onrender.com)**
 
-Real pigeons learned how to win this game: [Herbranson and Schroeder, 2010](https://pmc.ncbi.nlm.nih.gov/articles/PMC3086893/).
+[![Flyers on a green fence: lost to a pigeon, to a sea lion, to a chimp and to ants](web/previews/wall.jpg)](https://lost-to-a-pigeon.onrender.com)
+
+The first one is a cup game against a pigeon. One of three cups has a fry under it. You pick a cup, he knocks over an empty one, and you keep your cup or swap it for the last one. He gets the cup you leave. Whoever has more fries after nine rounds wins.
+
+It is the Monty Hall problem, and real pigeons learned how to win it: [Herbranson and Schroeder, 2010](https://pmc.ncbi.nlm.nih.gov/articles/PMC3086893/).
 
 ## Features
 
@@ -12,6 +16,8 @@ Real pigeons learned how to win this game: [Herbranson and Schroeder, 2010](http
 - Matches are played on the server. The browser is only ever told what the player may know at that point.
 - Every round is sealed with a hash before the match starts, and the browser checks all of them afterwards, so players can see that nothing was changed along the way.
 - Shared results are signed, so a score cannot be made up. Nothing about players is stored.
+- A page that explains why swapping wins, with a hundred random rounds to deal.
+- Every page also has its content as plain text, for search engines and for browsers that cannot draw it.
 - Works with a mouse, a finger, a keyboard or a screen reader, from small phones to wide screens, and with reduced motion.
 - No dependencies, no build step, no cookies and no tracking.
 
@@ -33,20 +39,32 @@ Copy `.env.example` to `.env` to change a setting, or set it in the environment.
 | --- | --- | --- |
 | `PORT` | Port to listen on | `8080` |
 | `HOST` | Address to listen on | `0.0.0.0` |
-| `SITE_URL` | The public address, such as `https://example.com`. Chat apps need it to show a picture with a link | On Render its own address, elsewhere links may show no picture |
+| `SITE_URL` | The public address, such as `https://example.com`. Search engines need it, and chat apps to show a picture with a link | On Render its own address, elsewhere links may show no picture |
 | `RESULT_SECRET` | Signs result links. At least 32 random characters | A new one at every start, so older links stop working |
 | `ADDRESS_HEADER` | Behind a proxy, the header in which it passes on the visitor's address | The address of the connection is used |
 | `NODE_ENV` | `production` turns on HTTPS-only and requires `RESULT_SECRET` | Development |
+| `API_ONLY` | `true` when the pages are somewhere else, at `SITE_URL`. The server then only plays the matches | The server does both |
+| `API_URL` | Only for `npm run export`: the address of the server that plays the matches | |
 
 ## Deploy
 
-On [Render](https://render.com), choose New and then Blueprint, and pick this repository. `render.yaml` sets everything up on the free plan, where a site sleeps after 15 minutes without visitors and takes about a minute to wake up.
+### On Render, for free
 
-Any other host that runs Node.js will do too. Start it with `npm start`, set `NODE_ENV=production`, `RESULT_SECRET` and `SITE_URL`, and serve it over HTTPS. `/health` answers `ok` once the site is up.
+`render.yaml` sets up two services: the pages, as plain files that are always there, and the server that plays the matches. A free server sleeps after 15 minutes without visitors. Opening a page wakes it up, and the pigeon dozes until it answers.
+
+For your own copy, choose two names that are free on [Render](https://render.com) and put them in `render.yaml`, as the `name` of each service and in `SITE_URL` and `API_URL`. Then choose New and Blueprint, and pick your repository.
+
+### On one server
+
+Any host that runs Node.js will do, and one server is enough. Start it with `npm start`, set `NODE_ENV=production`, `RESULT_SECRET` and `SITE_URL`, and serve it over HTTPS. `/health` answers `ok` once the site is up.
 
 Behind a proxy, set `ADDRESS_HEADER` to a header that the proxy always sets itself, such as `cf-connecting-ip` on Render. Leave it empty if visitors reach the server directly.
 
 Matches are kept in memory, so run a single instance. A restart ends the matches being played. Shared results keep working.
+
+### Pages and server apart
+
+`npm run export` writes the pages to `dist/` for any host that serves files. Set `SITE_URL` to where they will be, and `API_URL` to the server. Start the server with `API_ONLY=true` and the same `SITE_URL`. The host has to send `/pigeon` to `pigeon/index.html`, a shared result such as `/pigeon/7/signature` to `pigeon/7/index.html`, and the security headers. `render.yaml` lists all of them.
 
 ## Tests
 
@@ -60,14 +78,15 @@ npm test
 server/
   main.js            reads the settings and starts the site
   app.js             the web server: routes, security headers
+  export.js          writes the pages as plain files, for a host that only serves files
   api.js             the JSON API: reading requests, limits, errors
   matches.js         runs matches of any game, one turn at a time
-  results.js         signs and reads shared results
-  pages.js           the page for each address
+  results.js         signs and checks shared results
+  pages.js           the page for each address, the sitemap, and what pages may load
   static.js          the files of the site, from memory
   limiter.js         counts requests for each network
   address.js         where a request came from
-  games/             the rules of each game
+  games/             the rules of each game, and the words on its pages
 web/
   index.html
   styles/            the palette and fonts, and the page
@@ -90,7 +109,7 @@ test/
 
 ## Add a game
 
-1. Write its rules in `server/games/` and list it in `server/games/index.js`, which describes what a game needs. Turns, repeated requests, limits, signed results and pages work for every game in that list.
+1. Write its rules and the words on its pages in `server/games/` and list it in `server/games/index.js`, which describes what a game needs. Turns, repeated requests, limits, signed results, pages and the sitemap work for every game in that list.
 2. Draw its flyer and its play in `web/src/games/` and list it in `web/src/games/index.js`. The wall makes room for it by itself.
 3. Put its link pictures in `web/previews/`, 1200 by 630 pixels.
 

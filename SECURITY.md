@@ -10,6 +10,7 @@ Please report security problems privately, through **Report a vulnerability** on
 - **Results.** Shared results carry a signature that only the server can make.
 - **Requests.** Input is checked for type, size and shape. Requests are limited for each network, and slow or stalled connections are closed.
 - **The page.** A strict content security policy allows only the site's own scripts, styles and fonts, no other site can frame it, and text is never turned into markup.
+- **Other sites.** When the pages and the server have different addresses, browsers only let the site's own pages read the server's answers.
 - **Files.** Only the files of the site can be read. They are loaded once at the start, so no request reaches the disk.
 - **Privacy.** There are no accounts, cookies or trackers, and nothing about players is stored.
 - **Supply chain.** The site has no third-party packages and loads nothing from other sites.

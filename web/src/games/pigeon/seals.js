@@ -5,7 +5,7 @@ export const canCheck = () => Boolean(globalThis.crypto?.subtle);
 
 /**
  * Checks one round against the seal that came before it: the dealer's note must have that hash, and he
- * must have hidden the fry and lifted the cup exactly as the note says.
+ * must have hidden the fry and knocked over the cup exactly as the note says.
  */
 export async function isSealed(seal, { round, first, lifted, fry, note }) {
   const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes.encode(note)));

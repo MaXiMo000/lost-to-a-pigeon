@@ -376,8 +376,9 @@ export class Pigeon {
     ink.begin().corner(-ring * 1.4, -ring * 1.4).corner(ring * 1.4, -ring * 1.4).corner(ring * 1.4, top + tilt).to(0, top + ring * 0.1).corner(-ring * 1.4, top - tilt).close(8).flat(C.lid, tone(0.12)).line(7, { weight: 0 });
     if (blink > 0.02) ink.begin().corner(-ring * 1.4, ring * 1.4).corner(-ring * 1.4, low + ring * 0.12).to(0, low).corner(ring * 1.4, low + ring * 0.12).corner(ring * 1.4, ring * 1.4).close(8).flat(C.lid, tone(0.12)).line(7, { weight: 0 });
     ink.restore();
-    // The lid's crease runs past the eye, which is what makes him look unimpressed.
-    ink.begin().to(-ring * 1.2, top - tilt * 1.15 + ring * 0.08).to(0, top + ring * 0.06).to(ring * 1.2, top + tilt * 1.15 + ring * 0.08).end(8).line(7.5, { taper: 0.25 });
+    // The lid's crease runs past the eye, which is what makes him look unimpressed. It sags once the eye is shut.
+    const sag = clamp(lid * 2 - 1) * ring * 0.5, end = top + ring * 0.08 - sag;
+    ink.begin().to(-ring * 1.2, end - tilt * 1.15).to(0, top + ring * 0.06 + sag * 0.3).to(ring * 1.2, end + tilt * 1.15).end(8).line(7.5, { taper: 0.25 });
     ink.restore();
   }
 

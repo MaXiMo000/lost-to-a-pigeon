@@ -17,6 +17,7 @@ const MOODS = {
   smug: { lid: 0.44, brow: -0.2, puff: 0.7, pupil: 1 },
   cross: { lid: 0.31, brow: 0.95, puff: 1, pupil: 0.8 },
   startled: { lid: -0.02, brow: -0.2, puff: 0.5, pupil: 0.62 },
+  asleep: { lid: 0.7, brow: 0, puff: 1, pupil: 1 },
 };
 
 /** One living pigeon: a pose that breathes, blinks, looks about, and does as it is told in between. */
@@ -29,6 +30,7 @@ export class Bird {
     for (const [name, [hertz, damping]] of Object.entries(PARTS)) this.parts[name] = new Spring(0, hertz, damping);
     this.side = side;       // which eye he looks at you with
     this.busy = false;      // told what to do with his head
+    this.asleep = false;
     this.watched = null;    // a point he keeps an eye on, in his own units
     this.setMood('bored');
     this.start({ fat, squash: 1, yaw: side * 1.3, y: headRest(fat), lid: MOODS.bored.lid, pupil: 1 });
@@ -90,6 +92,23 @@ export class Bird {
     this.#settle();
   }
 
+  /** Lets his head sink between his shoulders. */
+  sleep() {
+    const { side } = this;
+    this.asleep = this.busy = true;
+    this.watch(null);
+    this.setMood('asleep');
+    this.set({ x: side * 20, y: headRest(this.fat) + 96, yaw: side * 1.2, roll: side * 0.3, lean: 0, beak: 0 });
+  }
+
+  /** Brings him to with a start. */
+  wake() {
+    this.asleep = false;
+    this.setMood('startled');
+    this.relax();
+    this.bounce(-2.4);
+  }
+
   bounce(squash) { this.parts.squash.speed += squash; }
 
   #settle() {
@@ -125,10 +144,10 @@ export class Bird {
     for (const name in parts) parts[name].step(seconds);
     for (const name of BODY) pose[name] = parts[name].value;
     for (const name of HEAD) pose.head[name] = parts[name].value;
-    this.breath += seconds * 1.9;
-    pose.breathe = isCalm() ? 0 : Math.sin(this.breath);
+    this.breath += seconds * (this.asleep ? 1.3 : 1.9);
+    pose.breathe = isCalm() ? 0 : Math.sin(this.breath) * (this.asleep ? 3 : 1);
     this.blink.update(seconds);
-    pose.blink = this.blink.shut;
+    pose.blink = this.asleep ? 0.6 : this.blink.shut; // his lids meet halfway
     this.#measure();
   }
 

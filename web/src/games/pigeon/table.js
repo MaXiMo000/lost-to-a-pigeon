@@ -5,7 +5,7 @@ import { drawSlip, drawStencil, print } from '../../art/fence.js';
 import { beakOffset, headRest } from './art.js';
 import { Bird } from './bird.js';
 import { layOutTable, slipAt } from './layout.js';
-import { CUP, drawBox, drawCup, drawFry, drawMark, drawNoPigeons, drawTag, drawWayUp } from './props.js';
+import { CUP, drawBox, drawCup, drawFry, drawMark, drawNoPigeons, drawTag, drawWayUp, drawZ } from './props.js';
 
 const ON_TOP = 0.36, NEAR = 0.24; // how far back on the box a cup stands, and how much of that it can slide forward
 const FALLEN = 1.69;              // radians a cup turns to lie on its side
@@ -58,6 +58,13 @@ export class Table {
     this.cups.forEach((cup, at) => { cup.eyed = at === i; });
     if (i < 0) this.bird.watch(null);
     else this.#watch(this.cups[i]);
+  }
+
+  /** Wakes him if he has nodded off, and gives him a moment. */
+  async wakeUp() {
+    if (!this.bird.asleep) return;
+    this.bird.wake();
+    await this.timeline.wait(650);
   }
 
   // --- what happens in a round ---------------------------------------------------------------
@@ -261,6 +268,7 @@ export class Table {
     for (const cup of this.inOrder.sort((a, b) => a.near - b.near)) this.#drawCup(cup);
     if (fry.where === 'beak') this.#stand(() => this.#drawHeldFry(pose));
     this.#stand(() => bird.drawHead());
+    if (bird.asleep) this.#stand(() => this.#drawSnore());
 
     if (L.prints) {
       const { x, y, size } = L.prints;
@@ -308,6 +316,15 @@ export class Table {
     ink.scale(size);
     draw();
     ink.restore();
+  }
+
+  // Three letters that float up from him one after the other.
+  #drawSnore() {
+    const { ink, bird: { pose: { head }, breath, side } } = this;
+    for (let i = 0; i < 3; i++) {
+      const t = (breath * 0.14 + i / 3) % 1;
+      this.#place({ x: head.x + side * (92 + 96 * t), y: head.y + 6 - 146 * t, turn: Math.sin(t * 7) * 0.22, size: Math.min(1, t * 6, (1 - t) * 6) * (0.75 + 0.7 * t) }, () => drawZ(ink));
+    }
   }
 
   #drawFryAt(at) { this.#place(at, () => drawFry(this.ink)); }

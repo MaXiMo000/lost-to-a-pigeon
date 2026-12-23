@@ -1,55 +1,54 @@
 import { createServer } from 'node:http';
-import { fileURLToPath } from 'node:url';
 import { createApi } from './api.js';
 import { clientAddress, networkOf } from './address.js';
 import { GAMES } from './games/index.js';
 import { createMatches } from './matches.js';
-import { createPages } from './pages.js';
+import { contentPolicy, createPages } from './pages.js';
 import { createResults } from './results.js';
-import { createStatic } from './static.js';
-
-const WEB_ROOT = fileURLToPath(new URL('../web', import.meta.url));
-
-// Everything comes from this site and nothing else may frame it. Text can never become markup or script:
-// trusted types turn the browser functions that would do that into errors.
-const policy = (inlineScripts) => [
-  "default-src 'none'", `script-src 'self' ${inlineScripts}`, "style-src 'self'", "font-src 'self'", "img-src 'self'", "connect-src 'self'",
-  "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'", "require-trusted-types-for 'script'", "trusted-types 'none'",
-].join('; ');
+import { WEB_ROOT, createStatic } from './static.js';
 
 const plain = (res, status, text, headers = {}) => res.writeHead(status, { 'Content-Type': 'text/plain; charset=utf-8', ...headers }).end(text);
 
 /**
  * Starts the site and its API. `origin` is its public address, such as https://example.com, `secret` signs
- * result links, and `addressHeader` is where a proxy in front passes on the visitor's address.
+ * result links, and `addressHeader` is where a proxy in front passes on the visitor's address. With `apiOnly`
+ * the pages are at `origin` as plain files (see export.js), and this server only plays the matches for them.
  */
-export async function startServer({ port = 8080, host = '0.0.0.0', origin, secret, addressHeader, production = false }) {
-  const results = createResults({ secret, games: GAMES });
-  const api = createApi(createMatches({ games: GAMES, onEnd: results.write }));
-  const site = createStatic(WEB_ROOT), pages = createPages(site, GAMES, origin);
+export async function startServer({ port = 8080, host = '0.0.0.0', origin, apiOnly = false, secret, addressHeader, production = false }) {
+  const results = createResults(secret);
+  const matches = createMatches({
+    games: GAMES,
+    onEnd(game, score) {
+      if (production) console.log(`A match of ${game.id} ended ${score.join(', ')}.`);
+      return results.write(`${game.id}/${game.cardFor(score)}`);
+    },
+  });
+  const api = createApi(matches, results), site = createStatic(WEB_ROOT), pages = createPages(site, GAMES, { origin });
 
   const headers = {
-    'Content-Security-Policy': policy(site.inlineScripts),
+    'Content-Security-Policy': `${contentPolicy(site)}; frame-ancestors 'none'`,
     'Cross-Origin-Opener-Policy': 'same-origin',
-    'Cross-Origin-Resource-Policy': 'same-origin',
     'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
     'Referrer-Policy': 'no-referrer',
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
     ...(production && { 'Strict-Transport-Security': 'max-age=31536000; includeSubDomains' }),
+    ...(apiOnly && { 'Access-Control-Allow-Origin': origin }),
   };
 
   async function route(req, res) {
     const url = URL.parse(req.url, 'http://site');
     if (!url) return plain(res, 400, 'That address could not be read.');
+    if (apiOnly && req.method === 'OPTIONS') return res.writeHead(204, { 'Access-Control-Allow-Headers': 'content-type', 'Access-Control-Max-Age': '7200' }).end();
     if (url.pathname.startsWith('/api/')) return api(req, res, url.pathname, networkOf(clientAddress(req, addressHeader)));
     if (req.method !== 'GET' && req.method !== 'HEAD') return plain(res, 405, 'Use GET.', { Allow: 'GET, HEAD' });
     if (url.pathname === '/health') return plain(res, 200, 'ok');
+    if (apiOnly) return plain(res, 301, 'The site has moved.', { Location: origin + url.pathname });
     if (site.sendFile(req, res, url)) return;
 
-    const result = url.pathname.startsWith('/r/') && results.read(url.pathname.slice(3));
-    const page = url.pathname === '/' ? pages.wall : result ? pages.result(result) : pages.flyer(url.pathname.slice(1));
-    site.sendPage(req, res, page ?? pages.wall, page ? 200 : 404);
+    // A shared result has a signature after its card, which the page asks the API about.
+    const page = pages.get(url.pathname) ?? pages.get(url.pathname.match(/^(\/[^/]+\/\d+)\/[\w-]+$/)?.[1]);
+    site.sendPage(req, res, page ?? pages.get('/'), page ? 200 : 404);
   }
 
   const server = createServer({
