@@ -14,17 +14,6 @@ services:
         value: https://losttoapigeon.onrender.com
       - key: API_URL
         value: https://lost-to-a-pigeon.onrender.com
-    routes:
-      # A shared result has a signature after it, which the page asks the server about.
-      - type: rewrite
-        source: /:game/:card/:signature
-        destination: /:game/:card/index.html
-      - type: rewrite
-        source: /:game/:page
-        destination: /:game/:page/index.html
-      - type: rewrite
-        source: /:game
-        destination: /:game/index.html
     headers:
       # The rest of the policy is in the pages themselves.
       - path: /*

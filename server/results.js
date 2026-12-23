@@ -1,22 +1,20 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
-const SIGNATURE = 16; // bytes
-
 /**
- * Signs the addresses of shared results, such as pigeon/7, so a score cannot be made up. The score is in
- * the address itself, so links outlive restarts and nothing about players is stored.
+ * Signs shared results, such as pigeon/7, so a score cannot be made up. The score is in the address itself,
+ * so links outlive restarts and nothing about players is stored.
  */
 export function createResults(secret) {
-  const sign = (result) => createHmac('sha256', secret).update(result).digest().subarray(0, SIGNATURE);
+  const sign = (result) => createHmac('sha256', secret).update(result).digest('base64url').slice(0, 22); // 132 bits
 
   return {
-    /** The address of a result with its signature after it. */
-    write: (result) => `${result}/${sign(result).toString('base64url')}`,
+    /** The address of a result, with its signature. */
+    write: (result) => `${result}?signed=${sign(result)}`,
 
-    /** True for an address that was written here. */
-    isReal(address) {
-      const cut = address.lastIndexOf('/'), given = Buffer.from(address.slice(cut + 1), 'base64url');
-      return given.length === SIGNATURE && timingSafeEqual(sign(address.slice(0, Math.max(cut, 0))), given);
+    /** True when `signature` was made here, for this result. */
+    isReal(result, signature) {
+      const real = Buffer.from(sign(result)), given = Buffer.from(signature);
+      return given.length === real.length && timingSafeEqual(given, real);
     },
   };
 }

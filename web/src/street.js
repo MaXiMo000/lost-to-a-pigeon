@@ -44,7 +44,7 @@ export class Street {
       stage.run();
       this.present(this.fronts[at]);
       if (view === 'why') GAMES[at].explain();
-      if (view === 'shared') this.#check(this.fronts[at]);
+      if (view === 'shared') this.#check(this.fronts[at], `${game}/${card}`);
     } else if (view === 'wall' && !isCalm() && performance.now() < WAITED) {
       this.#enter();
     } else {
@@ -67,9 +67,9 @@ export class Street {
   }
 
   // A friend's result is on show until the server says that it is made up. Then the plain flyer goes over it.
-  async #check(front) {
-    const { stage } = this, game = GAMES[stage.at];
-    if (await this.live(isReal(location.pathname.slice(1))) || front.left) return;
+  async #check(front, result) {
+    const { stage } = this, game = GAMES[stage.at], signed = new URLSearchParams(location.search).get('signed');
+    if (await this.live(isReal(result, signed)) || front.left) return;
     const plain = { ...game.open(stage.ink), text: game.madeUp };
     this.#show('');
     this.#leadHome();

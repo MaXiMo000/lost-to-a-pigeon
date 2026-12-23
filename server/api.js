@@ -46,21 +46,21 @@ export function createApi(matches, results) {
     if (!hit(network)) throw new HttpError(429, 'Too many tries from here. Wait a minute, then go on.', { 'Retry-After': '60' });
   };
 
-  async function answer(req, res, path, network) {
+  async function answer(req, res, { pathname: path, searchParams }, network) {
     const id = path.match(MOVES)?.[1], result = path.startsWith(RESULTS) && path.slice(RESULTS.length);
     if (!id && !result && path !== '/api/matches') throw new HttpError(404, 'Nothing here.');
     const method = result ? 'GET' : 'POST';
     if (req.method !== method) throw new HttpError(405, `Use ${method}.`, { Allow: method });
     allow(id || result ? mayMove : mayStart, network);
-    if (result) return send(res, 200, { real: results.isReal(result) });
+    if (result) return send(res, 200, { real: results.isReal(result, searchParams.get('signed') ?? '') });
     const body = await readJson(req);
     if (id) send(res, 200, matches.move(id, body));
     else send(res, 201, matches.start(body.game));
   }
 
-  return async function handle(req, res, path, network) {
+  return async function handle(req, res, url, network) {
     try {
-      await answer(req, res, path, network);
+      await answer(req, res, url, network);
     } catch (err) {
       if (err instanceof Refusal) send(res, err.kind === 'missing' ? 404 : 409, { error: err.message, over: err.kind === 'missing' });
       else if (err instanceof HttpError) send(res, err.status, { error: err.message }, err.headers);

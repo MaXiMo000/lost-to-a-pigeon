@@ -40,14 +40,13 @@ export async function startServer({ port = 8080, host = '0.0.0.0', origin, apiOn
     const url = URL.parse(req.url, 'http://site');
     if (!url) return plain(res, 400, 'That address could not be read.');
     if (apiOnly && req.method === 'OPTIONS') return res.writeHead(204, { 'Access-Control-Allow-Headers': 'content-type', 'Access-Control-Max-Age': '7200' }).end();
-    if (url.pathname.startsWith('/api/')) return api(req, res, url.pathname, networkOf(clientAddress(req, addressHeader)));
+    if (url.pathname.startsWith('/api/')) return api(req, res, url, networkOf(clientAddress(req, addressHeader)));
     if (req.method !== 'GET' && req.method !== 'HEAD') return plain(res, 405, 'Use GET.', { Allow: 'GET, HEAD' });
     if (url.pathname === '/health') return plain(res, 200, 'ok');
     if (apiOnly) return plain(res, 301, 'The site has moved.', { Location: origin + url.pathname });
     if (site.sendFile(req, res, url)) return;
 
-    // A shared result has a signature after its card, which the page asks the API about.
-    const page = pages.get(url.pathname) ?? pages.get(url.pathname.match(/^(\/[^/]+\/\d+)\/[\w-]+$/)?.[1]);
+    const page = pages.get(url.pathname);
     site.sendPage(req, res, page ?? pages.get('/'), page ? 200 : 404);
   }
 

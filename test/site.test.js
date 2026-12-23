@@ -36,14 +36,16 @@ test('a whole match can be played, and its result shared', async () => {
   for (let turn = 0; turn < 18; turn++) reply = await (await post(`/matches/${id}/moves`, { turn, cup: 0 })).json();
   const [mine, swaps] = reply.score, isReal = async (result) => (await post(`/results/${result}`, null, { method: 'GET' })).json();
   assert.equal(swaps, 0);
-  assert.ok(reply.link.startsWith(`pigeon/${mine}/`));
+  assert.ok(reply.link.startsWith(`pigeon/${mine}?signed=`));
 
   const shared = await fetch(`${site.url}/${reply.link}`), html = await shared.text();
   assert.equal(shared.status, 200);
   assert.ok(html.includes(`data-view="shared" data-game="pigeon" data-card="${mine}"`));
   assert.match(html, mine > 4 ? /<title>I beat a pigeon, / : /<title>I lost to a pigeon, /);
   assert.deepEqual(await isReal(reply.link), { real: true });
-  assert.deepEqual(await isReal(reply.link.replace(`/${mine}/`, `/${9 - mine}/`)), { real: false });
+  assert.deepEqual(await isReal(`${reply.link}&from=elsewhere`), { real: true });
+  assert.deepEqual(await isReal(reply.link.replace(`/${mine}?`, `/${9 - mine}?`)), { real: false });
+  assert.deepEqual(await isReal(`pigeon/${mine}`), { real: false });
 });
 
 test('requests that make no sense are refused', async () => {
@@ -58,7 +60,7 @@ test('requests that make no sense are refused', async () => {
     [404, '/results/', null, { method: 'GET' }],
     [404, `/matches/${'A'.repeat(22)}/moves`, { turn: 0, cup: 0 }],
     [405, '/matches', null, { method: 'GET' }],
-    [405, '/results/pigeon/9/x', {}],
+    [405, '/results/pigeon/9?signed=x', {}],
     [409, moves, { turn: 0, cup: 3 }],
     [409, moves, { turn: 0, cup: '0' }],
     [409, moves, { turn: 1, cup: 0 }],
@@ -94,7 +96,7 @@ test('every answer has the security headers, and the policy allows no inline scr
 });
 
 test('only the site itself can be read', async () => {
-  for (const path of ['/../package.json', '/..%2fpackage.json', '/src/../../server/main.js', '//etc/passwd', '/%2e%2e/.env', '/.env', '/index.html', '/src', '/__proto__', '/pigeon/10', '/pigeon/7/a/b', '/%']) {
+  for (const path of ['/../package.json', '/..%2fpackage.json', '/src/../../server/main.js', '//etc/passwd', '/%2e%2e/.env', '/.env', '/index.html', '/src', '/__proto__', '/pigeon/10', '/pigeon/7/a', '/%']) {
     const { status, text } = await ask(path);
     assert.equal(status, 404, path);
     assert.ok(text.includes('data-view="wall"'), path);

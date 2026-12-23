@@ -40,8 +40,8 @@ export function wake() {
   if (SERVER) fetch(`${SERVER}/health`).catch(() => {});
 }
 
-/** True unless the server says that a shared result, such as pigeon/7 and its signature, is made up. */
-export const isReal = (result) => ask(`/results/${result}`).then(({ real }) => real, () => true);
+/** True unless the server says that it never signed this result, such as pigeon/7. */
+export const isReal = (result, signed) => ask(`/results/${result}?${new URLSearchParams({ signed })}`).then(({ real }) => real, () => true);
 
 /** Starts a match and returns its opening and a function that makes the next move. */
 export async function startMatch(game) {

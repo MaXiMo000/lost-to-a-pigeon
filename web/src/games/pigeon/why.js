@@ -97,8 +97,8 @@ function wayToPlay(dialog) {
 
 /** Opens the sheet that explains the game, with the `match` the player just had if there was one. */
 export function showWhy(match) {
-  const dialog = find('why'), kept = match?.rounds.filter((r) => r.fry === r.first).length;
-  find('sheet-title').textContent = match ? WHY.title : WHY.puzzle;
+  const dialog = find('why'), title = find('sheet-title'), kept = match?.rounds.filter((r) => r.fry === r.first).length;
+  title.textContent = match ? WHY.title : WHY.puzzle;
   find('sheet').replaceChildren(
     ...(match ? [] : [words(PUZZLE)]),
     words(REASON, 'lead'),
@@ -116,5 +116,6 @@ export function showWhy(match) {
     ...(match ? seals(match) : wayToPlay(dialog)),
   );
   dialog.showModal();
+  title.focus();
   dialog.scrollTop = 0;
 }
