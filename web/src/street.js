@@ -130,6 +130,7 @@ export class Street {
   async #go(at) {
     const { stage } = this, from = stage.at;
     this.visit = {};
+    stage.scene?.leave?.();
     find('why').close();
     document.title = TITLE;
     this.#show('');
@@ -224,9 +225,11 @@ export class Street {
     // The words go under the title on the animal's chest, or on a label across the flyer if they do not fit there.
     const pitch = find('pitch'), chest = poster.face.chestOn(L), wide = Math.min(chest.wide, 470), top = chest.top + chest.title * 1.16;
     pitch.classList.remove('label');
+    pitch.style.color = poster.face.dark ? poster.paper : ''; // left out of the ink, like the title
     place(pitch, { x: (L.w - wide) / 2, y: top, w: wide });
     if (L.short || pitch.offsetHeight + CLEARANCE > cut - top) {
       pitch.classList.add('label');
+      pitch.style.color = '';
       place(pitch, { x: L.w / 2, y: cut - 7 });
     }
     const buttons = [...find('tabs').children], each = sheet.w / buttons.length;

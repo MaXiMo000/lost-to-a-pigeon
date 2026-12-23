@@ -1,4 +1,5 @@
-import { find, make } from '../../page.js';
+import { make } from '../../page.js';
+import { bars, from, heading, openSheet, wayToPlay, words } from '../box/sheet.js';
 import { KNOWS, PUZZLE, REASON, STORY, STUDY } from './explained.js';
 import { ROUNDS } from './flyer.js';
 import { WHY } from './lines.js';
@@ -18,10 +19,6 @@ function drawFry() {
   svg.append(use);
   return svg;
 }
-
-const words = (textContent, className = '') => make('p', { textContent, className });
-const heading = (textContent) => make('h3', { textContent });
-const from = (sources) => make('p', { className: 'small sources' }, ...sources.map(({ label, href }) => make('a', { href, target: '_blank', rel: 'noreferrer', textContent: label })));
 
 const cell = (hasFry, taken) => {
   const td = make('td', { className: taken ? 'taken' : '' }, make('span', { className: 'unseen', textContent: `${hasFry ? 'fry' : 'nothing'}${taken ? ', pink' : ''}` }));
@@ -64,14 +61,6 @@ function hundredRounds() {
   return [heading(WHY.hundred), words(WHY.dealt), list, again];
 }
 
-function bars(you) {
-  return make('ul', { className: 'bars' }, ...WHY.swapped(you).map(({ who, share, isYou }) => {
-    const bar = make('span', { className: 'bar' });
-    bar.style.setProperty('--share', share / 100);
-    return make('li', { className: isYou ? 'you' : '' }, make('span', { className: 'who', textContent: who }), bar, make('b', { textContent: `${share}%` }));
-  }));
-}
-
 function seals({ rounds, seals: given }) {
   const verdict = words(WHY.unchecked);
   if (canCheck()) {
@@ -89,17 +78,11 @@ function seals({ rounds, seals: given }) {
   ];
 }
 
-function wayToPlay(dialog) {
-  const play = make('button', { type: 'button', className: 'paper', textContent: WHY.play });
-  play.addEventListener('click', () => dialog.close());
-  return [play];
-}
-
 /** Opens the sheet that explains the game, with the `match` the player just had if there was one. */
 export function showWhy(match) {
-  const dialog = find('why'), title = find('sheet-title'), kept = match?.rounds.filter((r) => r.fry === r.first).length;
-  title.textContent = match ? WHY.title : WHY.puzzle;
-  find('sheet').replaceChildren(
+  const kept = match?.rounds.filter((r) => r.fry === r.first).length;
+  openSheet(
+    match ? WHY.title : WHY.puzzle,
     ...(match ? [] : [words(PUZZLE)]),
     words(REASON, 'lead'),
     match ? replay(match.rounds, WHY.replay) : replay(CASES, WHY.cases),
@@ -107,15 +90,12 @@ export function showWhy(match) {
     words(KNOWS),
     ...hundredRounds(),
     heading(STUDY.title),
-    bars(match && Math.round((match.score[1] / ROUNDS) * 100)),
+    bars(WHY.swapped(match && match.score[1] / ROUNDS)),
     words(STUDY.text, 'small'),
     from(STUDY.sources),
     heading(STORY.title),
     words(STORY.text),
     from(STORY.sources),
-    ...(match ? seals(match) : wayToPlay(dialog)),
+    ...(match ? seals(match) : [wayToPlay(WHY.play)]),
   );
-  dialog.showModal();
-  title.focus();
-  dialog.scrollTop = 0;
 }

@@ -87,7 +87,7 @@ h1:focus-visible, h2:focus-visible, section:focus-visible { outline: none; box-s
 #flyers { list-style: none; }
 
 /* The flyers are drawn, so their links carry the words without showing them. */
-#flyers a, #flyers button, #tabs button, .cup {
+#flyers a, #flyers button, #tabs button, .cup, .pad {
   color: transparent;
   font-size: 1px;
   user-select: none;
@@ -103,8 +103,8 @@ h1:focus-visible, h2:focus-visible, section:focus-visible { outline: none; box-s
   text-wrap: balance;
 }
 
-/* Paper labels stuck on a flyer */
-#back, #pitch.label {
+/* Paper labels stuck on a flyer or the fence */
+#back, #pitch.label, .mute {
   padding: 3px 11px 4px;
   border: 3px solid var(--ink);
   background: var(--white);
@@ -126,16 +126,17 @@ h1:focus-visible, h2:focus-visible, section:focus-visible { outline: none; box-s
   }
 }
 
-#back {
+#back, .mute {
   font-size: 14px;
   font-weight: 800;
   letter-spacing: -0.01em;
   text-decoration: none;
   rotate: -1.6deg;
-  translate: 0 -8px;
 }
 
-#back::before {
+#back { translate: 0 -8px; }
+
+#back::before, .mute::before {
   content: "";
   position: absolute;
   inset: -10px;
@@ -169,7 +170,9 @@ h1:focus-visible, h2:focus-visible, section:focus-visible { outline: none; box-s
   .asked { font-size: clamp(18px, 2.9vw, 24px); }
 }
 
-.cup[aria-disabled="true"] { cursor: default; }
+.cup[aria-disabled="true"], .pad[aria-disabled="true"] { cursor: default; }
+
+.pad { border-radius: 50%; }
 
 .slip {
   font-size: clamp(17px, min(4.7vw, 2.5vh), 23px);
@@ -184,7 +187,7 @@ h1:focus-visible, h2:focus-visible, section:focus-visible { outline: none; box-s
 /* A finger leaves its last hover behind, so only a real pointer gets one. */
 @media (hover: hover) {
   .slip:hover { translate: -2px -3px; }
-  #back:hover { background: var(--flyer); }
+  #back:hover, .mute:hover { background: var(--flyer); }
 }
 
 @keyframes slap { from { scale: 0.5; } }
@@ -354,7 +357,7 @@ h1:focus-visible, h2:focus-visible, section:focus-visible { outline: none; box-s
 
 .bars li {
   display: grid;
-  grid-template-columns: 12.5em 1fr 3em;
+  grid-template-columns: 12.5em 1fr 3.6em;
   gap: 10px;
   align-items: center;
 }
@@ -371,10 +374,10 @@ h1:focus-visible, h2:focus-visible, section:focus-visible { outline: none; box-s
 
 .you .who { font-weight: 800; }
 
-.bars b { font-weight: 800; text-align: right; }
+.bars b { font-weight: 800; text-align: right; white-space: nowrap; }
 
 @media (max-width: 560px) {
-  .bars li { grid-template-columns: 1fr 3em; gap: 2px 10px; }
+  .bars li { grid-template-columns: 1fr 3.6em; gap: 2px 10px; }
   .bars .who { grid-column: 1 / -1; }
 }
 
@@ -440,7 +443,7 @@ details .small { margin: 8px 0; }
 @media (scripting: none) { #plain { display: block !important; } }
 
 @media (forced-colors: active) {
-  #flyers a, #flyers button, #tabs button, .cup { font-size: 16px; color: ButtonText; }
+  #flyers a, #flyers button, #tabs button, .cup, .pad { font-size: 16px; color: ButtonText; }
 }
 
 @media (prefers-reduced-motion: reduce) {

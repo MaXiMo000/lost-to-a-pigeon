@@ -1,7 +1,7 @@
 import { ants } from './ants.js';
 import { chimp } from './chimp.js';
 import { pigeon } from './pigeon/index.js';
-import { seaLion } from './sea-lion.js';
+import { seaLion } from './sea-lion/index.js';
 
 /**
  * What hangs on the wall. The first one gets the large place. A game has

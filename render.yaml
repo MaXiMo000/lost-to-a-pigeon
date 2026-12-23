@@ -22,6 +22,12 @@ services:
       - type: redirect
         source: /pigeon/why
         destination: /pigeon/why/
+      - type: redirect
+        source: /sea-lion
+        destination: /sea-lion/
+      - type: redirect
+        source: /sea-lion/why
+        destination: /sea-lion/why/
     headers:
       # The rest of the policy is in the pages themselves.
       - path: /*

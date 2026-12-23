@@ -1,12 +1,14 @@
-import { Trouble, startMatch } from '../../api.js';
-import { createDesk } from './desk.js';
+import { startMatch } from '../../api.js';
+import { createDesk } from '../box/desk.js';
+import { wordsAt } from '../box/layout.js';
+import { createReferee } from '../box/referee.js';
 import { ROUNDS } from './flyer.js';
+import { cupAt } from './layout.js';
 import { ASK, SAY, createNarrator } from './lines.js';
 import { Table } from './table.js';
 
 const SHUFFLES = [5, 4]; // cup swaps before the first rounds
 const FEWER = 3;         // and before the others
-const NAP = 2000;        // ms without an answer from the server before he nods off
 
 /**
  * Plays a match at the table and returns what happened: the score, its share link, and the rounds with
@@ -16,33 +18,7 @@ const NAP = 2000;        // ms without an answer from the server before he nods 
 export async function playMatch({ stage, root, live }) {
   const table = new Table(stage.ink, stage.timeline);
   stage.setScene(table);
-  const desk = createDesk(root, table);
-
-  function nodOff() {
-    table.bird.sleep();
-    desk.say(SAY.asleep, ASK.hush);
-  }
-
-  // Asks the server until it answers. He sleeps through a long wait. When there is no answer at all, the
-  // player says when to try again.
-  async function insist(request) {
-    for (;;) {
-      const nap = setTimeout(nodOff, NAP);
-      try {
-        const reply = await live(request());
-        clearTimeout(nap);
-        await live(table.wakeUp());
-        return reply;
-      } catch (err) {
-        clearTimeout(nap);
-        if (!(err instanceof Trouble) || err.over) throw err;
-        desk.say(err.message);
-        await live(desk.ask({ slips: [{ label: ASK.again }] }));
-        if (table.bird.asleep) nodOff();
-        else desk.say('');
-      }
-    }
-  }
+  const desk = createDesk(root, table, { wordsAt, count: 3, cupAt }), { insist, officiate } = createReferee({ live, desk, table, asleep: SAY.asleep });
 
   async function playRound(match, round, narrate) {
     if (round) stage.poster.tear(stage.timeline, stage.poster.tabAt(0.5)); // the middle ones first, where his head will be
@@ -68,11 +44,11 @@ export async function playMatch({ stage, root, live }) {
     const won = fry === cup;
     desk.say(narrate(won));
     await live(won ? table.keepFry() : table.eatFry());
-    desk.count(table.fries, table.eaten);
+    desk.score(`Fries for you: ${table.fries}. Fries for him: ${table.eaten}.`);
     return { round, first, lifted, cup, fry, note, score, link };
   }
 
-  try {
+  return officiate(async () => {
     const [match] = await Promise.all([insist(() => startMatch('pigeon')), live(stage.lookDown(1)).then(() => desk.say(SAY.wait))]);
     const narrate = createNarrator(), rounds = [];
     desk.say(SAY.first);
@@ -81,12 +57,5 @@ export async function playMatch({ stage, root, live }) {
     desk.close();
     const { score, link } = rounds.at(-1);
     return { score, link, rounds, seals: match.opening.seals, fat: table.bird.fat };
-  } catch (err) {
-    if (!(err instanceof Trouble)) throw err;
-    // The server no longer knows this match, so there is nothing to go on with.
-    desk.say(err.message);
-    await live(desk.ask({ slips: [{ label: ASK.restart }] }));
-    desk.close();
-    return null;
-  }
+  });
 }

@@ -1,4 +1,5 @@
 import { pigeon } from './pigeon.js';
+import { seaLion } from './sea-lion.js';
 
 /**
  * Every game that can be played. To add one, write its rules next to pigeon.js and list it here. A game has
@@ -13,4 +14,4 @@ import { pigeon } from './pigeon.js';
  *   cards              what a link to a shared result shows, one for each result there can be
  *   cardFor(score)     which of the cards a score gets
  */
-export const GAMES = [pigeon];
+export const GAMES = [pigeon, seaLion];

@@ -6,17 +6,23 @@ A web game in which you take tests that scientists gave to animals, and try to b
 
 [![Flyers on a green fence: lost to a pigeon, to a sea lion, to a chimp and to ants](web/previews/wall.jpg)](https://losttoapigeon.onrender.com)
 
-The first one is a cup game against a pigeon. One of three cups has a fry under it. You pick a cup, he knocks over an empty one, and you keep your cup or swap it for the last one. He gets the cup you leave. Whoever has more fries after nine rounds wins.
+Two of the flyers are open.
+
+**The pigeon** plays a cup game. One of three cups has a fry under it. You pick a cup, he knocks over an empty one, and you keep your cup or swap it for the last one. He gets the cup you leave. Whoever has more fries after nine rounds wins.
 
 It is the Monty Hall problem, and real pigeons learned how to win it: [Herbranson and Schroeder, 2010](https://pmc.ncbi.nlm.nih.gov/articles/PMC3086893/).
+
+**The sea lion** keeps a beat. You tap along with her for three rounds of 25 beats, and whoever keeps the gaps between beats more even wins the round. She is Ronan, a real sea lion, and her numbers are the ones from the study in which she was steadier than ten people: [Cook and others, 2025](https://pmc.ncbi.nlm.nih.gov/articles/PMC12045976/).
 
 ## Features
 
 - A street wall as the menu, with a flyer for each animal. The whole picture is drawn live in the browser and printed in ink and halftone dots by a small WebGL shader.
 - Matches are played on the server. The browser is only ever told what the player may know at that point.
-- Every round is sealed with a hash before the match starts, and the browser checks all of them afterwards, so players can see that nothing was changed along the way.
+- The beat is made in the browser and set in advance on the sound card's own clock. Sound that comes late does not change a result, and the beat can also be seen, for playing without sound or with reduced motion.
+- Taps are timed in the browser. The server works out the result from them and checks that a round took as long as its beats, but it cannot know who or what did the tapping.
+- Every round of the cup game is sealed with a hash before the match starts, and the browser checks all of them afterwards, so players can see that nothing was changed along the way.
 - Shared results are signed, so a score cannot be made up. Nothing about players is stored.
-- A page that explains why swapping wins, with a hundred random rounds to deal.
+- Each game has a page that explains the study behind it.
 - Every page also has its content as plain text, for search engines and for browsers that cannot draw it.
 - Works with a mouse, a finger, a keyboard or a screen reader, from small phones to wide screens, and with reduced motion.
 - No dependencies, no build step, no cookies and no tracking.
@@ -50,7 +56,7 @@ Copy `.env.example` to `.env` to change a setting, or set it in the environment.
 
 ### On Render, for free
 
-`render.yaml` sets up two services: the pages, as plain files that are always there, and the server that plays the matches. A free server sleeps after 15 minutes without visitors. Opening a page wakes it up, and the pigeon dozes until it answers.
+`render.yaml` sets up two services: the pages, as plain files that are always there, and the server that plays the matches. A free server sleeps after 15 minutes without visitors. Opening a page wakes it up, and the animal dozes until it answers.
 
 For your own copy, choose two names that are free on [Render](https://render.com) and put them in `render.yaml`, as the `name` of each service and in `SITE_URL` and `API_URL`. Then choose New and Blueprint, and pick your repository.
 
@@ -103,15 +109,16 @@ web/
     api.js           talks to the server
     page.js          helpers for the page over the picture
     art/             ink lines, lettering, the fence, and the shader that prints them
-    games/           each game's flyer and play
+    games/           each game's flyer and play, and in box/ what they share: the cardboard box, its words and buttons,
+                     and how a match is seen through
 test/
 ```
 
 ## Add a game
 
 1. Write its rules and the words on its pages in `server/games/` and list it in `server/games/index.js`, which describes what a game needs. Turns, repeated requests, limits, signed results, pages and the sitemap work for every game in that list.
-2. Draw its flyer and its play in `web/src/games/` and list it in `web/src/games/index.js`. The wall makes room for it by itself.
-3. Put its link pictures in `web/previews/`, 1200 by 630 pixels.
+2. Draw its flyer and its play in `web/src/games/`, with the parts in `box/`, and list it in `web/src/games/index.js`. The wall makes room for it by itself.
+3. Put its link pictures in `web/previews/`, 1200 by 630 pixels, and the redirects for its two pages in `render.yaml`.
 
 A game that is listed only in the browser, with a `flyer` and no `open`, hangs on the wall as "Not open yet".
 

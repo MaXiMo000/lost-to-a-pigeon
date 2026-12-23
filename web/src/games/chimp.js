@@ -23,7 +23,7 @@ class Chimp {
     if (!isCalm()) this.time = (this.time + seconds) % (SHOWN + HIDDEN);
   }
 
-  letter(ink, c) { return this.time > SHOWN + 'LOST'.indexOf(c) * STAGGER; }
+  letter(ink, i) { return this.time > SHOWN + i * STAGGER; }
 
   draw(paper) {
     const { ink } = this;
@@ -59,5 +59,5 @@ class Chimp {
 export const chimp = {
   id: 'chimp',
   name: 'Lost to a chimp',
-  flyer: (ink) => closedFlyer(new Face(ink, { word: 'LOST', title: 'to a chimp', animal: new Chimp(ink), dark: true }), C.orange),
+  flyer: (ink) => closedFlyer(new Face(ink, { word: 'LOST', title: 'to a chimp', animal: new Chimp(ink), dark: true, alone: true }), C.orange),
 };

@@ -1,7 +1,7 @@
 import { Refusal } from './matches.js';
 import { createLimiter } from './limiter.js';
 
-const BODY_LIMIT = 256; // bytes; a move is about 20
+const BODY_LIMIT = 256; // bytes; a move is 20, or 180 for a round of taps
 const STARTS_PER_MINUTE = 60, MOVES_PER_MINUTE = 900; // from one network, which can be a whole school
 const MOVES = /^\/api\/matches\/([\w-]{22})\/moves$/, RESULTS = '/api/results/';
 

@@ -8,13 +8,16 @@ const TIGHT = -0.045; // between the letters of the line on the chest, in letter
  * An animal has `update(seconds, eye, time)`, `moving`, and `draw(paper)`, which paints it standing on
  * (0, 0). Its `bust` says how high it reaches (`top`), from where down (`chest`) and how `wide` its chest
  * is clear for words, and where the clear part ends (`foot`).
- * It may also have `letter(ink, c, h)`, called before each letter of the word is drawn, which can move
+ * It may also have `letter(ink, i, h)`, called before letter `i` of the word is drawn, which can move
  * it, or return true to have it blocked out.
  */
 export class Face {
-  /** `dark` animals are solid ink, so their line is left out of the ink instead of printed on it. */
-  constructor(ink, { word, title, animal, dark = false }) {
-    Object.assign(this, { word, title, animal, dark });
+  /**
+   * `dark` animals are solid ink, so their line is left out of the ink instead of printed on it. `alone` is for
+   * a flyer without words under that line, which is then larger and in the middle.
+   */
+  constructor(ink, { word, title, animal, dark = false, alone = false }) {
+    Object.assign(this, { word, title, animal, dark, alone });
     this.titleWide = widthOf(ink, title, TIGHT);
   }
 
@@ -32,13 +35,13 @@ export class Face {
 
   /** The clear part of the animal's chest: where it starts, how wide it is, and how big the title on it is printed. */
   chestOn(L) {
-    const { shown, scale } = this.#stand(L), wide = this.animal.bust.wide * scale, size = L.heading * (this.dark ? 1.42 : 1);
+    const { shown, scale } = this.#stand(L), wide = this.animal.bust.wide * scale, size = L.heading * (this.alone ? 1.42 : 1);
     return { top: L.cut - shown, wide, title: Math.min(size, (wide * 0.94) / this.titleWide) };
   }
 
   draw(ink, L, paper) {
-    const { sheet, cut, face, pad, wide, row } = L, { word, animal, title, dark } = this, { shown, scale } = this.#stand(L);
-    const letter = animal.letter && ((c, h) => animal.letter(ink, c, h));
+    const { sheet, cut, face, pad, wide, row } = L, { word, animal, title, dark, alone } = this, { shown, scale } = this.#stand(L);
+    const letter = animal.letter && ((c, h) => animal.letter(ink, word.indexOf(c), h));
 
     if (wide) {
       // The word splits around the animal: LO and ST, or FO and ND with its head in the U.
@@ -58,7 +61,7 @@ export class Face {
 
     const size = this.chestOn(L).title;
     ink.save();
-    ink.move(L.w / 2, cut - shown + (dark ? shown * 0.5 : size * 0.62));
+    ink.move(L.w / 2, cut - shown + (alone ? shown * 0.5 : size * 0.62));
     print(ink, [title], size, { tight: TIGHT, clear: dark });
     ink.restore();
   }

@@ -61,25 +61,7 @@ export function drawFry(ink) {
   ink.begin().to(-49, 3).to(-8, -4).to(42, -1).end(8).line(2.8, { taper: 0.2 });
 }
 
-/** One letter of his snoring, 40 across, as if cut out of paper. */
-export function drawZ(ink) {
-  ink.begin().corner(-19, -21).corner(20, -22).corner(19, -11).corner(-3, 10).corner(20, 9).corner(19, 21).corner(-20, 21).corner(-19, 11).corner(3, -10).corner(-19, -9).close(1).flat(C.white).line(5);
-}
-
-/** One mark of a tally, 88 long, as if made with a thick pen. */
-export function drawMark(ink) {
-  ink.begin().to(-44, 1).to(0, -2).to(44, 1).end(8).line(12, { taper: 0.08 });
-}
-
-/** A mark printed on the box, 100 across: this way up. */
-export function drawWayUp(ink) {
-  for (const x of [-25, 25]) {
-    ink.begin().corner(x, -44).corner(x + 21, -13).corner(x + 7, -13).corner(x + 7, 24).corner(x - 7, 24).corner(x - 7, -13).corner(x - 21, -13).close(1).shade(SOLID);
-  }
-  ink.begin().corner(-47, 41).corner(47, 41).end(1).line(10, { taper: 0 });
-}
-
-/** Another one: no pigeons. */
+/** A mark printed on the box, 100 across: no pigeons. */
 export function drawNoPigeons(ink) {
   for (const x of [-6, 6]) ink.begin().corner(x, 14).corner(x + 1, 33).corner(x + 10, 34).end(1).line(5, { taper: 0 });
   // He faces right, so the bar crosses his middle and leaves his head and tail to be seen.
@@ -89,13 +71,4 @@ export function drawNoPigeons(ink) {
   bar().line(17, { taper: 0, style: BLANK });
   bar().line(8, { taper: 0 });
   ink.ellipse(0, 0, 49, 49).line(9, { weight: 0 });
-}
-
-/** The cardboard box, from the middle of its front edge: its top, seen from a little above, and its front. */
-export function drawBox(ink, { back, front, depth, tall }) {
-  const top = () => ink.begin().corner(-back, -depth).corner(back, -depth).corner(front, 0).corner(-front, 0).close(1);
-  top().flat(C['card-top']).line(7);
-  ink.begin().corner(-front, 0).corner(front, 0).corner(front, tall).corner(-front, tall).close(1).flat(C.card).line(8);
-  // The folded lip under the front edge.
-  ink.begin().corner(-front + 4, 5).corner(front - 4, 5).corner(front - 4, 13).corner(-front + 4, 13).close(1).shade(tone(0.4));
 }

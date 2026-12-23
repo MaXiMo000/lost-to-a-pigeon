@@ -12,7 +12,7 @@ export const START = {
 /** For someone who follows a link with a score that nobody got. */
 export const MADE_UP = 'Somebody made that score up. Tear off a tab and get a real one.';
 
-export const ASK = { pick: 'Pick a cup.', choose: 'Keep your cup, or swap?', hush: 'Shh.', again: 'Try again', restart: 'Start again', keep: 'Keep my cup', swap: 'Swap cups' };
+export const ASK = { pick: 'Pick a cup.', choose: 'Keep your cup, or swap?', keep: 'Keep my cup', swap: 'Swap cups' };
 
 export const SAY = {
   wait: 'He is setting up.',
@@ -112,11 +112,11 @@ export const WHY = {
   fries,
   deal: 'Deal another hundred',
   swapped: (you) => [
-    { who: 'Pigeons on day one', share: 36 },
+    { who: 'Pigeons on day one', share: 0.36 },
     ...(you === undefined ? [] : [{ who: 'You just now', share: you, isYou: true }]),
-    { who: 'Students after 150 rounds', share: 66 },
-    { who: 'Pigeons on day thirty', share: 96 },
-  ].sort((a, b) => a.share - b.share),
+    { who: 'Students after 150 rounds', share: 0.66 },
+    { who: 'Pigeons on day thirty', share: 0.96 },
+  ].sort((a, b) => a.share - b.share).map((row) => ({ ...row, says: `${Math.round(row.share * 100)}%` })),
   play: 'Play the pigeon',
   fair: 'He did not cheat',
   unchecked: 'All nine rounds were set before you picked your first cup, and sealed.',

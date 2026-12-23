@@ -1,11 +1,14 @@
 import { make, place, whileHeld } from '../../page.js';
-import { cupAt, slipAt, wordsAt } from './layout.js';
+import { slipAt } from './layout.js';
 
-/** The player's side of the table: words on the front of the box, and buttons over the cups and slips. */
-export function createDesk(root, table) {
+/**
+ * The player's side of the box: words on its front, and buttons over the slips and over `count` cups, if the
+ * game has any. `wordsAt(L)` and `cupAt(L, i)` say where those go. `also(L)` puts the game's own buttons in place.
+ */
+export function createDesk(root, table, { wordsAt, count = 0, cupAt, also }) {
   const said = make('p', { className: 'said' }), asked = make('p', { className: 'asked' });
   const words = make('div', { className: 'words' }, said, asked), score = make('p', { className: 'unseen' });
-  const cups = [0, 1, 2].map((i) => make('button', { type: 'button', className: 'cup', textContent: `Cup ${i + 1}` }));
+  const cups = Array.from({ length: count }, (_, i) => make('button', { type: 'button', className: 'cup', textContent: `Cup ${i + 1}` }));
   const slips = [0, 1].map(() => make('button', { type: 'button', className: 'slip', hidden: true }));
   let question = null; // what the player is asked right now
 
@@ -17,6 +20,7 @@ export function createDesk(root, table) {
     place(words, wordsAt(L));
     cups.forEach((cup, i) => place(cup, cupAt(L, i)));
     slips.forEach((slip, i) => place(slip, slipAt(L, i, question?.slips.length ?? 2)));
+    also?.(L);
   }
 
   const canTake = (i) => Boolean(question?.cups[i]);
@@ -26,7 +30,7 @@ export function createDesk(root, table) {
     question = null;
     for (const cup of cups) cup.setAttribute('aria-disabled', 'true');
     if (offered.length) {
-      if (slips.includes(document.activeElement)) cups[value ?? 0].focus();
+      if (slips.includes(document.activeElement)) (cups[value ?? 0] ?? root).focus({ preventScroll: true });
       for (const slip of slips) slip.hidden = true;
       table.clear();
     }
@@ -76,8 +80,8 @@ export function createDesk(root, table) {
 
     name(i, text) { cups[i].textContent = text; },
 
-    /** Keeps the score for people who cannot see the tally. */
-    count(fries, eaten) { score.textContent = `Fries for you: ${fries}. Fries for him: ${eaten}.`; },
+    /** Keeps the score for people who cannot see it on the box. */
+    score(text) { score.textContent = text; },
 
     /** Clears the words and buttons away before the camera leaves. */
     close() { root.replaceChildren(); },

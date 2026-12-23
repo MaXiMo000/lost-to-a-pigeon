@@ -1,7 +1,7 @@
 {
   "name": "lost-to-a-pigeon",
   "version": "0.1.0",
-  "description": "A cup game against a pigeon, based on a real experiment that pigeons won.",
+  "description": "Take the tests that scientists gave to animals, and try to beat the animal.",
   "license": "MIT",
   "private": true,
   "type": "module",

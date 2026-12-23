@@ -2,10 +2,12 @@ import { clamp, ease, mix } from '../../motion.js';
 import { tone } from '../../art/ink.js';
 import { COLOURS as C } from '../../art/colours.js';
 import { drawSlip, drawStencil, print } from '../../art/fence.js';
+import { slipAt } from '../box/layout.js';
+import { drawBox, drawMark, drawSnore, drawWayUp } from '../box/props.js';
 import { beakOffset, headRest } from './art.js';
 import { Bird } from './bird.js';
-import { layOutTable, slipAt } from './layout.js';
-import { CUP, drawBox, drawCup, drawFry, drawMark, drawNoPigeons, drawTag, drawWayUp, drawZ } from './props.js';
+import { layOutTable } from './layout.js';
+import { CUP, drawCup, drawFry, drawNoPigeons, drawTag } from './props.js';
 
 const ON_TOP = 0.36, NEAR = 0.24; // how far back on the box a cup stands, and how much of that it can slide forward
 const FALLEN = 1.69;              // radians a cup turns to lie on its side
@@ -60,9 +62,13 @@ export class Table {
     else this.#watch(this.cups[i]);
   }
 
+  get asleep() { return this.bird.asleep; }
+
+  sleep() { this.bird.sleep(); }
+
   /** Wakes him if he has nodded off, and gives him a moment. */
   async wakeUp() {
-    if (!this.bird.asleep) return;
+    if (!this.asleep) return;
     this.bird.wake();
     await this.timeline.wait(650);
   }
@@ -268,7 +274,7 @@ export class Table {
     for (const cup of this.inOrder.sort((a, b) => a.near - b.near)) this.#drawCup(cup);
     if (fry.where === 'beak') this.#stand(() => this.#drawHeldFry(pose));
     this.#stand(() => bird.drawHead());
-    if (bird.asleep) this.#stand(() => this.#drawSnore());
+    if (this.asleep) this.#stand(() => this.#drawSnore());
 
     if (L.prints) {
       const { x, y, size } = L.prints;
@@ -318,13 +324,12 @@ export class Table {
     ink.restore();
   }
 
-  // Three letters that float up from him one after the other.
   #drawSnore() {
     const { ink, bird: { pose: { head }, breath, side } } = this;
-    for (let i = 0; i < 3; i++) {
-      const t = (breath * 0.14 + i / 3) % 1;
-      this.#place({ x: head.x + side * (92 + 96 * t), y: head.y + 6 - 146 * t, turn: Math.sin(t * 7) * 0.22, size: Math.min(1, t * 6, (1 - t) * 6) * (0.75 + 0.7 * t) }, () => drawZ(ink));
-    }
+    ink.save();
+    ink.move(head.x + side * 92, head.y + 6);
+    drawSnore(ink, side, breath * 0.14);
+    ink.restore();
   }
 
   #drawFryAt(at) { this.#place(at, () => drawFry(this.ink)); }
