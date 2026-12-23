@@ -1,0 +1,13 @@
+{
+  "name": "lost-to-a-pigeon",
+  "version": "0.1.0",
+  "description": "A cup game against a pigeon, based on a real experiment that pigeons won.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.9" },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server/main.js",
+    "test": "node --test \"test/*.test.js\""
+  }
+}

@@ -1,0 +1,42 @@
+@font-face {
+  font-family: "Libre Franklin";
+  src: url("../fonts/libre-franklin-500.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Libre Franklin";
+  src: url("../fonts/libre-franklin-800.woff2") format("woff2");
+  font-weight: 800;
+  font-display: swap;
+}
+
+:root {
+  /* The fence and what is stuck to it */
+  --fence: #0c5f49;
+  --stencil: #d9ebe0;
+  --flyer: #ff86a0;
+  --found: #ffc629;
+  --sky: #7fc6f2;
+  --orange: #ff9d52;
+  --lime: #c9dd55;
+  --ink: #17173f;
+
+  /* The bird */
+  --dove: #c3cbe2;
+  --slate: #8e99bf;
+  --wing: #a7b1d1;
+  --lid: #7b86ae;
+  --white: #f6f6fb;
+  --iris: #ff8a1f;
+  --feet: #ff5d5d;
+  --green: #12a67c;
+  --violet: #6a4fb3;
+  --magenta: #e23a8e;
+
+  /* The table */
+  --fry: #ffc629;
+  --card: #dfa869;
+  --card-top: #efc48e;
+}

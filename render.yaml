@@ -1,0 +1,22 @@
+# Render Blueprint: New > Blueprint, then pick this repository. See "Deploy" in the README.
+services:
+  - type: web
+    name: lost-to-a-pigeon
+    runtime: node
+    plan: free
+    region: virginia
+    buildCommand: npm test # nothing needs building, and a version that fails its tests never goes live
+    startCommand: node server/main.js
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: "26"
+      - key: NODE_ENV
+        value: production
+      # Signs result links. Render makes it up at the first deploy and keeps it.
+      - key: RESULT_SECRET
+        generateValue: true
+      # Cloudflare stands in front of every Render site and always sets this header itself.
+      - key: ADDRESS_HEADER
+        value: cf-connecting-ip
